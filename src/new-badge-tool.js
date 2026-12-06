@@ -16,7 +16,7 @@ function badgeCSS(names,style){
  const selector=":is(.jukebox-list,.cell-vote-playlist):is("+names.map(n=>'[data-key="'+escapeName(n)+'"]').join(",\n  ")+")";
  const shared="all:revert!important;content:\"NEW\"!important;box-sizing:border-box!important;display:inline-block!important;background:#f9d66b!important;color:#241a06!important;font-family:inherit!important;font-size:.72rem!important;font-weight:800!important;line-height:1.4!important;letter-spacing:.04em!important;text-align:center!important;white-space:nowrap!important;pointer-events:none!important;";
  if(style==="badge")return selector+"::after {\n  "+shared+"\n  position:static!important;transform:none!important;width:max-content!important;max-width:100%!important;border-radius:999px!important;padding:.18rem .5rem!important;margin:.25rem 0 .15rem .45rem!important;grid-column:1 / -1!important;justify-self:start!important;align-self:center!important;flex:none!important;\n}";
- return selector+" {\n  position:relative!important;overflow:hidden!important;padding-inline-end:4.25rem!important;\n}\n"+selector+"::after {\n  "+shared+"\n  position:absolute!important;top:.75rem!important;right:-1.85rem!important;width:6.2rem!important;padding:.15rem 0!important;transform:rotate(45deg)!important;border-radius:0!important;box-shadow:0 1px 4px #0003!important;\n}";
+ return selector+" {\n  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;padding-inline-end:4.25rem!important;\n}\n"+selector+"::after {\n  "+shared+"\n  position:absolute!important;top:.75rem!important;right:-1.85rem!important;width:6.2rem!important;padding:.15rem 0!important;transform:rotate(45deg)!important;border-radius:0!important;box-shadow:0 1px 4px #0003!important;\n}";
 }
 
 function buildBlock(names,style){
@@ -50,7 +50,7 @@ function scanHTML(html){
  }
  checkText(html.slice(last));
  if(heads.length>1||headOpen.length>1||heads.length!==headOpen.length||(heads.length&&heads[0]<headOpen[0]))throw Error("The viewer has an incomplete or ambiguous head element.");
- if(htmlOpen.length>1||htmlClose.length>1||htmlOpen.length!==htmlClose.length||(htmlClose.length&&htmlClose[0]<htmlOpen[0]))throw Error("The viewer has an incomplete or ambiguous HTML element.");
+ if(htmlOpen.length>1||htmlClose.length>1||htmlClose.length>htmlOpen.length||(htmlClose.length&&htmlClose[0]<htmlOpen[0]))throw Error("The viewer has an incomplete or ambiguous HTML element.");
  return {styles,hasPlaylist,insertion:heads[0]??htmlClose[0]??html.length};
 }
 
@@ -75,6 +75,7 @@ function inspectViewer(html){
  const base=scanHTML(original);
  const warnings=[];
  if(base.styles.some(s=>/(?:jukebox-list|cell-vote-playlist)[^{}]{0,1000}::after\b/i.test(s.content)))warnings.push("This viewer already styles song-card labels. The NEW treatment uses the same CSS label slot and may override an existing decoration on selected songs. Check both music modes in an RF draft.");
+ if(base.styles.some(s=>/--new-badge-display\s*:/i.test(s.content)))warnings.push("This template has its own category-based NEW labels. They remain unchanged on unselected songs; this tool only manages the songs you tick. Check your original template settings if you want to turn those labels off.");
  if(base.styles.some(s=>/NEW SONG ASSIGNMENTS|MOVING HEADS ASSIGNMENTS/i.test(s.content)))warnings.push("Existing template badges and category filters are not managed by this tool. Use your template customiser to change those settings.");
  return {original,names,style,warnings,insertion:base.insertion};
 }
