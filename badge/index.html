@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5ef"><meta name="description" content="Add NEW labels to selected songs on your Remote Falcon viewer. Free, private, no coding required.">
+<title>NEW Song Badge Tool | Lights on Sunset</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top"><div class="shell brand"><a href="../"><img src="../icon.svg" alt="" width="40" height="40"><span><strong>Lights on Sunset</strong><small>by christmasdave</small></span></a><a href="../" class="back">Template customiser</a></div></header>
+<main class="shell">
+<section class="intro"><span class="eyebrow">Remote Falcon · Quick tool</span><h1>NEW Song Badge Tool</h1><p>Highlight your new songs with a badge or corner sash. Keep the viewer page you already love.</p><p class="privacy">Your HTML and song CSV stay in your browser. Nothing is uploaded.</p></section>
+<noscript><p class="notice error">This tool needs JavaScript to read your files locally. It does not add JavaScript to your viewer.</p></noscript>
+<div class="workspace">
+<div class="steps">
+<section class="panel" aria-labelledby="viewer-title">
+<h2 id="viewer-title"><span class="number">1</span> Add your viewer code</h2><p>Copy the HTML from the Remote Falcon Viewer Page editor, or choose a saved HTML file.</p>
+<div class="actions"><label class="file-button" for="viewer-file">Choose HTML file</label><input id="viewer-file" class="file-input" type="file" accept=".html,.htm,.txt,text/html,text/plain"><button id="clear-viewer" type="button" class="quiet">Clear</button></div>
+<label for="viewer-code" class="field-label">Or paste your viewer HTML</label><textarea id="viewer-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" placeholder="Paste your complete viewer code here"></textarea>
+<p id="viewer-status" role="status" class="status">No viewer code added yet.</p><div id="viewer-warnings" class="notice" hidden></div>
+</section>
+<section class="panel" aria-labelledby="songs-title">
+<h2 id="songs-title"><span class="number">2</span> Choose your new songs</h2><p>Open <a href="https://remotefalcon.com/control-panel/sequences/list" target="_blank" rel="noopener noreferrer">Sequences in Remote Falcon</a>, choose <strong>Export</strong> and import the song CSV.</p>
+<div class="actions"><label class="file-button" for="csv-file">Choose song CSV</label><input class="file-input" id="csv-file" type="file" accept=".csv,text/csv"><button id="clear-csv" type="button" class="quiet" disabled>Clear CSV</button></div>
+<p id="csv-status" class="status" role="status">No song CSV added yet.</p>
+<div id="selection" hidden><label class="field-label" for="search">Find a song</label><input type="search" id="search" placeholder="Search title, artist or sequence name">
+<div class="selection-toolbar"><p id="selection-count" role="status"></p><button type="button" id="clear-selection" class="quiet">Clear selections</button></div>
+<div id="missing" class="notice" hidden><p id="missing-text"></p><button type="button" id="clear-missing">Remove missing songs</button></div><div id="song-list" role="group" aria-label="Choose which songs are NEW"></div><p id="song-empty" class="status" hidden>No matching songs.</p></div>
+<p id="selection-error" class="status error" role="alert" hidden></p>
+</section>
+<section class="panel" aria-labelledby="style-title">
+<h2 id="style-title"><span class="number">3</span> Choose a style</h2><p>Start with Badge for a more flexible fit, or choose Sash for a corner ribbon.</p>
+<fieldset class="styles"><legend class="sr-only">NEW label style</legend>
+<label class="style-choice"><span class="style-name"><input type="radio" name="style" value="badge" checked><strong>Badge</strong><small>Recommended</small></span><span class="sample"><span class="art" aria-hidden="true">♪</span><span class="sample-copy">Your new song<small>Artist name</small><span class="pill">NEW</span></span></span></label>
+<label class="style-choice"><span class="style-name"><input type="radio" name="style" value="sash"><strong>Sash</strong></span><span class="sample sash-sample"><span class="art" aria-hidden="true">♪</span><span class="sample-copy">Your new song<small>Artist name</small></span><span class="ribbon">NEW</span></span></label>
+</fieldset><p class="hint">Illustrative style samples, not a preview of your viewer. Actual appearance depends on your viewer's CSS.</p>
+</section>
+</div>
+<aside class="panel output" aria-labelledby="export-title">
+<h2 id="export-title"><span class="number">4</span> Export your updated HTML</h2>
+<p id="output-status" role="status" aria-live="polite">Add your viewer code and song CSV to get started.</p>
+<div class="notice test-warning"><strong>Important: test on a new viewer page first.</strong><p>Viewer designs vary. In Remote Falcon, create a separate draft under Viewer Page → New Page. Paste the updated HTML there, save, run RF's validator and preview, and test song requests, voting and artwork. Keep your current live page until you're happy with the result.</p></div>
+<div class="export-actions"><button type="button" class="primary" id="download" disabled>Download updated HTML</button><button type="button" id="copy" disabled>Copy updated HTML</button></div>
+<p id="action-status" class="status" role="status"></p>
+<details id="manual" hidden><summary>View or manually copy generated HTML</summary><label class="sr-only" for="result-code">Generated HTML</label><textarea id="result-code" spellcheck="false" readonly rows="7"></textarea></details>
+<hr><details><summary>Change or remove badges later</summary><p>Import this tool's previously generated HTML and your latest CSV. Your earlier selections and style are restored. Untick songs or clear all selections to remove this tool's badges. Existing badges from another tool or template are not removed; categories are not changed.</p></details>
+</aside></div>
+</main>
+<footer class="shell footer">A free community tool by <strong>Lights on Sunset</strong> · Independent of Remote Falcon · <a href="../LICENSE">GPL-3.0</a> · <a href="https://github.com/lightsonsunset/remote-falcon-template/issues" target="_blank" rel="noopener noreferrer">Feedback</a></footer>
+<script type="module" src="./app.js"></script>
+</body></html>
