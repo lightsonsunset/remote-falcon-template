@@ -2,7 +2,7 @@ import {readdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 export const root=resolve(import.meta.dirname,'..');
 export const publicRootFiles=['.nojekyll','index.html','editor.css','tour.css','setup.css','icon.svg','README.md','README.html','START-HERE.html','CONTRIBUTING.md','CREDITS.md','LICENSE','VERIFICATION.md','CHANGELOG.md','SECURITY.md'];
-export const publicDirectories=['assets','docs','downloads','src','templates'];
+export const publicDirectories=['assets','badge','docs','downloads','src','templates'];
 export const sourceRootFiles=[...publicRootFiles,'.gitignore','.gitattributes','package.json'];
 export const sourceDirectories=[...publicDirectories,'.github','scripts','tests'];
 export async function within(directory){
