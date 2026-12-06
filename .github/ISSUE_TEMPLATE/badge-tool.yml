@@ -1,0 +1,30 @@
+name: Badge tool feedback, issues & ideas
+description: Report a problem, share feedback or suggest an idea for the NEW Song Badge Tool.
+title: "[Badge tool] "
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for trying the NEW Song Badge Tool! This form is public. Please leave out private viewer HTML, song lists and account details."
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to share?
+      options:
+        - Report an issue
+        - Share feedback
+        - Suggest an idea
+        - Ask a question
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Tell us about it
+      description: If something went wrong, tell us what you expected and what actually happened. For feedback or ideas, a few words are fine.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional details (optional)
+      description: For an issue, include the viewer template if known, Badge or Sash, Jukebox or Voting, and your browser/device. You can attach a screenshot with private details removed.
