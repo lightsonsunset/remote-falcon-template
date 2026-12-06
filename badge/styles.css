@@ -4,4 +4,4 @@
 @media(max-width:730px){.workspace{grid-template-columns:1fr;gap:16px}.output{position:static}.brand{align-items:center}.back{max-width:115px;text-align:right}.intro{padding-top:24px}}@media(max-width:360px){.styles{grid-template-columns:1fr}}
 
 /* Small, annotated RF screenshots; never wider than the available space. */
-.rf-guide{margin:0 0 .9rem;line-height:0}.rf-guide img{display:block;max-width:100%;height:auto;border-radius:7px;border:1px solid var(--line)}.viewer-actions{margin:.6rem 0 0}
+.rf-guide{margin:0 0 .9rem;min-width:0;max-width:100%;line-height:0}.rf-guide img{display:block;max-width:100%;height:auto;border-radius:7px;border:1px solid var(--line)}.viewer-actions{margin:.6rem 0 0}
