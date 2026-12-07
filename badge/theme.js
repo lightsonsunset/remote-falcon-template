@@ -1,14 +1,14 @@
 // Appearance only: never read, store or alter viewer HTML, CSV or badge selections.
 (() => {
   const key = 'los-new-badge-tool:theme';
-  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const system = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   let preference = null;
   try {
     const saved = localStorage.getItem(key);
     if (saved === 'light' || saved === 'dark') preference = saved;
   } catch { /* Storage may be disabled. The toggle still works in this page. */ }
 
-  const current = () => preference || (system.matches ? 'dark' : 'light');
+  const current = () => preference || (system?.matches ? 'dark' : 'light');
   const apply = () => {
     const theme = current();
     document.documentElement.dataset.theme = theme;
@@ -34,6 +34,6 @@
     });
   }, { once: true });
   const systemChanged = () => { if (!preference) apply(); };
-  if (system.addEventListener) system.addEventListener('change', systemChanged);
-  else if (system.addListener) system.addListener(systemChanged);
+  if (system?.addEventListener) system.addEventListener('change', systemChanged);
+  else if (system?.addListener) system.addListener(systemChanged);
 })();
