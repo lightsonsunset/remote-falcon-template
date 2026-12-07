@@ -140,3 +140,19 @@ details textarea{margin-top:.6rem}
   .journey-actions .hint{flex-basis:100%;order:-1}.journey-actions .hint:empty{display:none}
 }
 @media(max-width:360px){.styles{grid-template-columns:1fr}.top-actions{gap:4px}.brand a:first-child img{width:29px;height:29px}.journey-card{padding:14px}.journey-progress button{font-size:.66rem}}
+
+/* Focus on the real RF Copy control, keeping surrounding controls recognisable. */
+.copy-guide{display:flex;align-items:center;gap:9px}
+.copy-callout{display:inline-flex;flex:none;align-items:center;gap:6px;font-size:.79rem;font-weight:750;line-height:1.3;color:var(--green)}
+.copy-callout>span{font-size:1.2rem;line-height:1;color:var(--green)}
+.copy-guide-crop{position:relative;display:block;min-width:0;max-width:330px;line-height:0}
+.copy-guide-crop::after{content:"";position:absolute;inset:1px 1px 1px 14%;border-radius:0 6px 6px 0;background:var(--paper);opacity:.5;pointer-events:none}
+.entry-heading{margin:0;padding:7px 12px;font-size:.76rem;font-weight:750;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line)}
+.group-entry{border-bottom:1px solid var(--line)}
+.group-entry .song-row{border-bottom:0}
+.group-entry:has(.song-row input:checked){background:var(--soft)}
+.group-count{display:inline-block;margin-left:.65rem;font-size:.76rem;font-weight:500;color:var(--muted)}
+.group-members{margin:0;padding:0 12px 9px 40px;font-size:.77rem;color:var(--muted)}
+.group-members summary{font-weight:600}
+.group-member-list{margin:.4rem 0 0;padding-left:1.1rem;line-height:1.45}
+.group-help{margin:0 0 .7rem}
