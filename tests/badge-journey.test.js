@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {journeyAccess,canNavigate} from '../badge/journey.js';
+import {categoryChoicesOf,addCategorySelection} from '../badge/category-selection.js';
 import {parseCatalogue} from '../src/catalogue.js';
 import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection} from '../src/requestable-entries.js';
 import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
@@ -49,7 +50,7 @@ function mount(){
  for(let i=1;i<=4;i++){const p=new El('section');p.dataset.step=String(i);panels.push(p);const b=new El('button');b.dataset.goStep=String(i);nav.push(b);}
  for(const value of ['badge','sash']){const radio=new El('input');radio.value=value;radio.checked=value==='badge';radios.push(radio);}
  const document={getElementById:id=>nodes.get(id),createElement:tag=>new El(tag),createDocumentFragment:()=>new El('fragment'),querySelectorAll:q=>q==='[data-step]'?panels:q==='[data-go-step]'?nav:radios,querySelector:()=>new El('h2')};
- runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){copied=value;}}},journeyAccess,canNavigate,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
+ runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){copied=value;}}},journeyAccess,canNavigate,categoryChoicesOf,addCategorySelection,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
  const $=id=>nodes.get(id);
  const step=()=>panels.filter(p=>!p.hidden).map(p=>Number(p.dataset.step));
  const next=()=> $('step-next').fire('click');
@@ -133,4 +134,49 @@ test('no-group CSV keeps original flat song selection and no group guidance',asy
  assert(w.$('group-help').hidden);
  assert.equal(w.$('song-list').children.length,2);
  assert.equal(w.$('selection-count').textContent,'0 selected · 2 songs');
+});
+
+const categoryCsv='name,displayName,artist,group,imageUrl,category\nA,First song,Artist,,,Christmas\nB,Second song,Artist,,,Non-Christmas\nC,Third song,Artist,Whole group,,Christmas\nD,Fourth song,Artist,Whole group,,Christmas\nE,Fifth song,Artist,Mixed group,,Christmas\nF,Sixth song,Artist,Mixed group,,Non-Christmas\nG,Seventh song,Artist,,,';
+test('optional category section selects eligible entries even when song search is active',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv(categoryCsv);
+ const section=w.$('category-selection'),options=w.$('category-options');
+ assert.equal(section.hidden,false);assert.equal(section.open,false);
+ assert.equal(options.children.length,2);
+ assert.equal(options.children[0].children[0].children[0].textContent,'Christmas');
+ assert.equal(options.children[0].children[0].children[1].textContent,'1 song · 1 group · 0 of 2 selected');
+ // A manual selection outside the category survives the bulk action.
+ const full=w.$('song-list').children;
+ const mixed=full[2].children[0].children[0];mixed.checked=true;await mixed.fire('change');
+ w.$('search').value='First song';await w.$('search').fire('input');
+ const visible=w.$('song-list').children[1].children[0];
+ assert.equal(visible.checked,false);
+ section.open=true;await options.children[0].children[1].fire('click');
+ assert.equal(visible.checked,true);assert.equal(w.$('search').value,'First song');
+ assert.equal(section.open,true);
+ assert.equal(w.$('selection-count').textContent,'3 selected · 3 songs · 2 groups');
+ assert.equal(options.children[0].children[1].textContent,'All selected');
+ assert.equal(options.children[0].children[1].disabled,true);
+ assert.equal(w.$('category-selection-status').textContent,'2 entries selected from Christmas.');
+ // An individual checkbox can undo the bulk choice.
+ visible.checked=false;await visible.fire('change');
+ assert.equal(options.children[0].children[1].disabled,false);
+ assert.equal(options.children[0].children[0].children[1].textContent,'1 song · 1 group · 1 of 2 selected');
+ await w.next();await w.next();assert.deepEqual(w.step(),[4]);
+ assert.deepEqual(inspectViewer(w.$('result-code').value).names,['Mixed group','Whole group']);
+ await w.nav[1].fire('click');await w.$('clear-selection').fire('click');
+ assert.equal(options.children[0].children[1].disabled,false);
+ await w.importCsv();assert(w.$('category-selection').hidden);
+ assert.equal(options.children.length,0);
+});
+test('category limit does not partially select entries or change an existing manual choice',async()=>{
+ const w=mount();await w.paste(raw);await w.next();
+ const many=['name,displayName,artist,group,imageUrl,category','Outside,Outside,,,,Other',...Array.from({length:200},(_,i)=>'Song '+i+',Title '+i+',,,,Christmas')].join('\n');
+ await w.importCsv(many);await w.select(0);
+ const row=w.$('category-options').children[1];
+ await row.children[1].fire('click');
+ assert.match(w.$('category-selection-status').textContent,/exceed the 200/);
+ assert.equal(w.$('selection-count').textContent,'1 selected · 201 songs');
+ assert.equal(w.$('song-list').children[1].children[0].checked,false);
+ await w.next();await w.next();
+ assert.deepEqual(inspectViewer(w.$('result-code').value).names,['Outside']);
 });

@@ -156,3 +156,24 @@ details textarea{margin-top:.6rem}
 .group-members summary{font-weight:600}
 .group-member-list{margin:.4rem 0 0;padding-left:1.1rem;line-height:1.45}
 .group-help{margin:0 0 .7rem}
+
+/* Optional shortcut; it never changes the song list's order or visibility. */
+.category-selection{margin:.8rem 0 1rem;border:1px solid var(--line);border-radius:10px;padding:0;overflow-wrap:anywhere}
+.category-selection>summary{position:relative;display:block;list-style:none;padding:12px 36px 12px 12px}
+.category-selection>summary::-webkit-details-marker{display:none}
+.category-selection>summary::after{content:"";position:absolute;right:16px;top:19px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.category-selection[open]>summary::after{transform:rotate(225deg)}
+.category-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;font-size:.9rem;font-weight:700}
+.category-optional,.category-subtitle{font-size:.75rem;font-weight:400;color:var(--muted)}
+.category-subtitle{display:block;margin-top:2px}
+.category-body{border-top:1px solid var(--line);padding:10px 12px 12px}
+.category-body>p{font-size:.84rem;margin:0 0 .7rem}
+.category-body>.hint{font-size:.78rem}
+.category-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.category-row:last-child{border-bottom:0}
+.category-label{min-width:0;flex:1}
+.category-label strong{display:block;font-size:.87rem}
+.category-label small{display:block;color:var(--muted);font-size:.76rem}
+.category-select{flex:none;min-height:40px;padding:.4rem .65rem;font-size:.8rem}
+.category-body>.status{margin:.5rem 0 0;font-size:.8rem}
+@media(max-width:360px){.category-row{gap:6px}.category-select{padding:.35rem .5rem}}
