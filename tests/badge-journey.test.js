@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {journeyAccess,canNavigate} from '../badge/journey.js';
 import {parseCatalogue} from '../src/catalogue.js';
+import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection} from '../src/requestable-entries.js';
 import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
 const ready={viewerReady:true,catalogueReady:true,selectedCount:1,outputReady:true};
 test('steps are gated by valid inputs, pending reads and export generation',()=>{
@@ -48,13 +49,13 @@ function mount(){
  for(let i=1;i<=4;i++){const p=new El('section');p.dataset.step=String(i);panels.push(p);const b=new El('button');b.dataset.goStep=String(i);nav.push(b);}
  for(const value of ['badge','sash']){const radio=new El('input');radio.value=value;radio.checked=value==='badge';radios.push(radio);}
  const document={getElementById:id=>nodes.get(id),createElement:tag=>new El(tag),createDocumentFragment:()=>new El('fragment'),querySelectorAll:q=>q==='[data-step]'?panels:q==='[data-go-step]'?nav:radios,querySelector:()=>new El('h2')};
- runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){copied=value;}}},journeyAccess,canNavigate,parseCatalogue,inspectViewer,updateViewer,LIMIT,MAX_HTML});
+ runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){copied=value;}}},journeyAccess,canNavigate,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
  const $=id=>nodes.get(id);
  const step=()=>panels.filter(p=>!p.hidden).map(p=>Number(p.dataset.step));
  const next=()=> $('step-next').fire('click');
  const back=()=> $('step-back').fire('click');
  const paste=async value=>{$('viewer-code').value=value;await $('viewer-code').fire('input');};
- const importCsv=async()=>{$('csv-file').files=[{name:'songs.csv',size:csv.length,text:async()=>csv}];await $('csv-file').fire('change');};
+ const importCsv=async(text=csv)=>{$('csv-file').files=[{name:'songs.csv',size:text.length,text:async()=>text}];await $('csv-file').fire('change');};
  const select=async index=>{const cb=$('song-list').children[index].children[0];cb.checked=true;await cb.fire('change');};
  return {$,step,next,back,paste,importCsv,select,nav,radios,copied:()=>copied};
 }
@@ -77,4 +78,59 @@ test('clearing previous tool-managed badges still allows an exact restoration ex
  const w=mount();await w.paste(updateViewer(raw,['Example A'],'sash'));await w.next();await w.importCsv();assert(w.$('song-list').children[0].children[0].checked);
  await w.$('clear-selection').fire('click');assert(!w.$('step-next').disabled);await w.next();await w.next();
  assert.deepEqual(w.step(),[4]);assert.equal(w.$('result-code').value,raw);
+});
+
+const groupedCsv='name,displayName,artist,group,imageUrl,category\nExample A,First song,Artist,"Group, One",,\nExample B,Second song,Artist,"Group, One",,\nExample C,Third song,Another artist,,,';
+test('grouped step exposes one checkbox per group and descriptive member titles, with member search',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv(groupedCsv);
+ assert.equal(w.$('group-help').hidden,false);
+ assert.equal(w.$('selection-count').textContent,'0 selected · 1 song · 1 group');
+ const rows=w.$('song-list').children;
+ assert.equal(rows[0].textContent,'Sequence groups');
+ const group=rows[1],groupRow=group.children[0],members=group.children[1];
+ assert.equal(groupRow.children[1].children[0].textContent,'Group, One');
+ assert.equal(groupRow.children[1].children[0].children[0].textContent,'2 songs');
+ assert.equal(members.tagName,'details');assert.equal(members.open,false);
+ assert.deepEqual(members.children[1].children.map(li=>li.textContent),['First song','Second song']);
+ assert.equal(rows[2].textContent,'Individual songs');
+ assert.equal(rows[3].children[1].children[0].textContent,'Third song');
+ const cb=groupRow.children[0];cb.checked=true;await cb.fire('change');
+ w.$('search').value='second';await w.$('search').fire('input');
+ assert.equal(w.$('song-list').children.length,2);
+ assert(w.$('song-list').children[1].children[1].open);
+ assert(w.$('song-list').children[1].children[0].children[0].checked);
+ w.$('search').value='';await w.$('search').fire('input');await w.select(3);
+ await w.next();await w.next();assert.deepEqual(w.step(),[4]);
+ assert.equal(w.$('output-status').textContent,'1 song and 1 group marked NEW · Badge. Ready to export.');
+ const generated=w.$('result-code').value;
+ assert.deepEqual(inspectViewer(generated).names,['Group, One','Example C']);
+ assert.equal(inspectViewer(generated).original,raw);
+ const restored=mount();await restored.paste(generated);await restored.next();await restored.importCsv(groupedCsv);
+ assert(restored.$('missing').hidden);
+ assert(restored.$('song-list').children[1].children[0].children[0].checked);
+ assert(restored.$('song-list').children[3].children[0].checked);
+ await restored.next();restored.radios[0].checked=false;restored.radios[1].checked=true;await restored.radios[1].fire('change');await restored.next();
+ assert.equal(inspectViewer(restored.$('result-code').value).style,'sash');
+ assert.deepEqual(inspectViewer(restored.$('result-code').value).names,['Group, One','Example C']);
+});
+test('missing previously selected group names are retained or removed explicitly',async()=>{
+ const w=mount();await w.paste(updateViewer(raw,['Group, One','Example A'],'badge'));await w.next();await w.importCsv(groupedCsv);
+ assert(!w.$('missing').hidden);
+ assert.match(w.$('missing-text').textContent,/1 previously selected entry is/);
+ await w.$('clear-missing').fire('click');assert(w.$('missing').hidden);
+ await w.next();await w.next();
+ assert.deepEqual(inspectViewer(w.$('result-code').value).names,['Group, One']);
+});
+test('same-named standalone sequence and group do not silently share a selector',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv(groupedCsv);
+ await w.importCsv(groupedCsv+'\n"Group, One",Conflict,Artist,,,');
+ assert.match(w.$('csv-status').textContent,/share the name/);
+ assert.match(w.$('csv-status').textContent,/Previous CSV retained/);
+ assert.equal(w.$('selection-count').textContent,'0 selected · 1 song · 1 group');
+});
+test('no-group CSV keeps original flat song selection and no group guidance',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv();
+ assert(w.$('group-help').hidden);
+ assert.equal(w.$('song-list').children.length,2);
+ assert.equal(w.$('selection-count').textContent,'0 selected · 2 songs');
 });
