@@ -18,7 +18,7 @@ export function parseCSV(text){
   if(row.length||field.length||closed)line();return rows;
 }
 const secureImage=url=>{try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
-export function parseCatalogue(text,filename='RF export.csv'){
+export function parseCatalogue(text,filename='RF export.csv',{preserveGroupName=false}={}){
   const [headers,...rows]=parseCSV(text);if(!headers)throw Error('This file is empty.');
   const header=headers.map(h=>h.trim());
   if(new Set(header).size!==header.length)throw Error('This CSV has duplicate column names.');
@@ -27,7 +27,7 @@ export function parseCatalogue(text,filename='RF export.csv'){
   const seen=new Set();let ignoredImages=0;
   const songs=rows.map((values,index)=>{
     if(values.length!==header.length)throw Error(`CSV row ${index+2} has the wrong number of columns.`);
-    const song=Object.fromEntries(columns.map(c=>[c,c==='name'?values[header.indexOf(c)]:values[header.indexOf(c)].trim()]));
+    const song=Object.fromEntries(columns.map(c=>[c,(c==='name'||(c==='group'&&preserveGroupName))?values[header.indexOf(c)]:values[header.indexOf(c)].trim()]));
     if(!song.name.trim())throw Error(`CSV row ${index+2} is missing its exact sequence name.`);
     if(seen.has(song.name))throw Error('Duplicate sequence name: '+song.name+'. Export a fresh copy from RF.');seen.add(song.name);
     if(Object.values(song).some(v=>v.length>4000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v)))throw Error(`CSV row ${index+2} has unsupported text.`);
