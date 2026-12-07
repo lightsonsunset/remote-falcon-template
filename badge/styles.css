@@ -15,3 +15,15 @@ button,.file-button,textarea,input[type=search]{border-color:var(--control-borde
 @media(max-width:1099px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.style-panel{grid-column:1/-1}.styles{grid-template-columns:repeat(2,minmax(0,1fr))}.output{grid-template-columns:repeat(2,minmax(0,1fr))}.output .test-warning{grid-column:2;grid-row:1/3}.output-tools{grid-column:1}.output-more{grid-column:1/-1}}
 @media(max-width:730px){.steps,.output,.output-more{grid-template-columns:1fr}.style-panel,.output .test-warning,.output-tools,.output-more{grid-column:auto;grid-row:auto}.output-more{gap:4px}.brand{align-items:center}.top-actions{gap:6px 10px}.back{max-width:115px;text-align:right}.theme-toggle{min-height:44px}.intro{padding-top:24px}.songs-panel #song-list{max-height:340px}.output .test-warning{margin:.1rem 0}.styles{grid-template-columns:repeat(2,minmax(0,1fr))}.style-name small{margin-left:0}}
 @media(max-width:360px){.styles{grid-template-columns:1fr}.brand a:first-child{gap:6px}.brand a:first-child img{width:32px;height:32px}.top-actions{gap:4px}.theme-toggle{font-size:.78rem}.back{font-size:.76rem}}
+
+/* Guide imagery follows the tool appearance, with one visible crop per step. */
+.rf-guide .guide-dark{display:none}:root[data-theme=dark] .rf-guide .guide-light{display:none}:root[data-theme=dark] .rf-guide .guide-dark{display:block}
+/* On desktop keep the steps compact and let longer lists/warnings scroll inside their cards.
+   Short viewports and enlarged text may still scroll the document rather than hide controls. */
+@media(min-width:1100px) and (min-height:720px){
+ .steps>.panel{max-height:clamp(330px,calc(100svh - 370px),640px);overflow-y:auto}
+ .songs-panel{display:flex;flex-direction:column}
+ .songs-panel #selection{display:flex;flex:1;min-height:0;flex-direction:column}
+ .songs-panel #song-list{min-height:104px;flex:1;max-height:290px}
+ .intro{padding-block:18px 16px}
+}
