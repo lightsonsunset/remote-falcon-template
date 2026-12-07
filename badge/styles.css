@@ -20,10 +20,23 @@ button,.file-button,textarea,input[type=search]{border-color:var(--control-borde
 .rf-guide .guide-dark{display:none}:root[data-theme=dark] .rf-guide .guide-light{display:none}:root[data-theme=dark] .rf-guide .guide-dark{display:block}
 /* On desktop keep the steps compact and let longer lists/warnings scroll inside their cards.
    Short viewports and enlarged text may still scroll the document rather than hide controls. */
-@media(min-width:1100px) and (min-height:720px){
+@media(min-width:1100px) and (min-height:800px){
  .steps>.panel{max-height:clamp(330px,calc(100svh - 370px),640px);overflow-y:auto}
  .songs-panel{display:flex;flex-direction:column}
  .songs-panel #selection{display:flex;flex:1;min-height:0;flex-direction:column}
  .songs-panel #song-list{min-height:104px;flex:1;max-height:290px}
  .intro{padding-block:18px 16px}
 }
+
+/* Keep the primary desktop workflow in view; let the imported catalogue scroll. */
+@media(min-width:1100px){
+ .brand{padding-block:8px}.brand a:first-child img{width:34px;height:34px}.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,320px);column-gap:24px;align-items:center;padding-block:12px 14px}.intro .eyebrow{grid-column:1;grid-row:1}.intro h1{grid-column:1;grid-row:2;font-size:2.15rem;margin:.25rem 0}.intro p:not(.privacy){grid-column:1;grid-row:3;font-size:.9rem;margin:.15rem 0 0}.intro .privacy{grid-column:2;grid-row:1/4;justify-self:end;margin:0}
+ .steps>.panel,.output{padding:14px;font-size:.92rem}.panel h2{font-size:1.1rem;margin:0 0 .5rem}.panel>p,.output-summary>p{margin:.25rem 0 .6rem}.panel .hint{margin:.45rem 0 0}.panel .status{margin:.4rem 0 0}.rf-guide{margin-bottom:.55rem}.panel .actions{margin-bottom:.45rem}.panel button,.panel .file-button{min-height:40px;padding:.45rem .7rem}.viewer-panel textarea{height:80px;min-height:70px;max-height:180px}.style-choice{padding:8px;gap:5px}.sample{min-height:64px;padding:8px}.selection-toolbar{margin-top:.25rem}.output{gap:8px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1.85fr) minmax(0,1fr)}.output .test-warning{padding:9px 11px;font-size:.82rem}.test-warning p{margin-top:.25rem}.output-more{padding-top:0;gap:10px}.footer{padding-block:10px 12px}
+ .songs-panel:has(#selection:not([hidden]))>p:not(.status),.songs-panel:has(#selection:not([hidden]))>.rf-guide{display:none}
+ .songs-panel #song-list{max-height:340px}.songs-panel .song-row{padding:7px 8px}
+}
+@media(min-width:1100px) and (min-height:800px){
+ .steps>.panel{max-height:clamp(360px,calc(100svh - 420px),640px)}
+ .songs-panel #song-list{min-height:125px;max-height:none}
+}
+@media(min-width:1100px) and (max-height:799px){.songs-panel #song-list{max-height:180px}}
