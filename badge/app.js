@@ -1,16 +1,44 @@
 import {parseCatalogue} from '../src/catalogue.js';
+import {journeyAccess,canNavigate} from './journey.js';
 import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
 const $=id=>document.getElementById(id);
 let source='',viewer=null,catalogue=null,selected=new Set(),style='badge',output='',viewerFilename='viewer.html',viewerRead=0,csvRead=0;
+let activeStep=1,furthestStep=1,viewerLoading=false,csvLoading=false,outputError='';
 const status=(id,message,error=false)=>{const node=$(id);node.textContent=message;node.classList.toggle('error',error);};
 const element=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+function access(){return journeyAccess({viewerReady:!!viewer,catalogueReady:!!catalogue,selectedCount:selected.size,previousCount:viewer?.names.length||0,outputReady:!!output,viewerLoading,csvLoading,outputError});}
+function refreshJourney(){
+ const state=access();
+ if(activeStep>state.lastReachable)activeStep=state.lastReachable;
+ for(const panel of document.querySelectorAll('[data-step]'))panel.hidden=Number(panel.dataset.step)!==activeStep;
+ for(const button of document.querySelectorAll('[data-go-step]')){
+  const step=Number(button.dataset.goStep),current=step===activeStep;
+  button.disabled=current||step>furthestStep||step>state.lastReachable;
+  if(current)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
+  button.classList.toggle('is-complete',!current&&step<furthestStep&&step<state.lastReachable);
+ }
+ $('step-position').textContent='Step '+activeStep+' of 4';
+ $('journey-actions').hidden=false;$('step-back').hidden=activeStep===1;
+ const next=$('step-next');next.hidden=activeStep===4;next.disabled=activeStep===4||!!state.blockers[activeStep-1];
+ next.textContent=activeStep===3?'Review & export →':'Next →';
+ const help=$('step-help');help.textContent=activeStep<4?(state.blockers[activeStep-1]||(activeStep===2&&!selected.size&&viewer?.names.length?'Continue to remove this tool’s previous NEW badges.':'')):'';
+ help.classList.toggle('error',activeStep===3&&!!outputError);
+}
+function goToStep(target){
+ if(!canNavigate(target,activeStep,furthestStep,access())||target===activeStep)return;
+ activeStep=target;furthestStep=Math.max(furthestStep,target);refreshJourney();
+ const heading=document.querySelector('[data-step="'+target+'"] h2');
+ heading?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'auto'});
+}
 function refreshOutput(){
- output='';$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';status('action-status','');
+ output='';outputError='';
+ try{$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';status('action-status','');
  if(!viewer||!catalogue){status('output-status','Add valid viewer code and a song CSV to continue.');return;}
  if(!selected.size&&!viewer.names.length){status('output-status','Select at least one new song.');return;}
  try{output=updateViewer(source,[...selected],style);$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
  status('output-status',selected.size?selected.size+' '+(selected.size===1?'song':'songs')+' marked NEW · '+(style==='badge'?'Badge':'Sash')+'. Ready to export.':'All badges previously added by this tool will be removed.');
- }catch(err){status('output-status',err.message,true);}
+ }catch(err){outputError=err.message;status('output-status',err.message,true);}
+ }finally{refreshJourney();}
 }
 function refreshSelection(){
  $('selection').hidden=!catalogue;$('clear-csv').disabled=!catalogue;
@@ -53,19 +81,21 @@ function loadViewer(text,filename='viewer.html'){
  }catch(err){status('viewer-status',text.trim()?err.message:'No viewer code added yet.',!!text.trim());}
  renderSongs();
 }
-$('viewer-code').addEventListener('input',()=>{++viewerRead;loadViewer($('viewer-code').value);});
+$('viewer-code').addEventListener('input',()=>{++viewerRead;viewerLoading=false;loadViewer($('viewer-code').value);});
 $('viewer-file').addEventListener('change',async()=>{
- const file=$('viewer-file').files[0];$('viewer-file').value='';if(!file)return;const request=++viewerRead;
+ const file=$('viewer-file').files[0];$('viewer-file').value='';if(!file)return;const request=++viewerRead;viewerLoading=true;refreshJourney();
  try{if(file.size>MAX_HTML)throw Error('Choose a viewer file smaller than 5 MB.');const text=await file.text();if(request!==viewerRead)return;$('viewer-code').value=text;loadViewer(text,file.name);}
- catch(err){if(request===viewerRead){status('viewer-status',err.message,true);}}
+ catch(err){if(request===viewerRead){status('viewer-status',err.message+(viewer?' Previous viewer retained.':''),true);}}
+ finally{if(request===viewerRead){viewerLoading=false;refreshJourney();}}
 });
-$('clear-viewer').addEventListener('click',()=>{++viewerRead;$('viewer-code').value='';source='';viewer=null;selected.clear();style='badge';syncStyle();loadViewer('');});
+$('clear-viewer').addEventListener('click',()=>{++viewerRead;viewerLoading=false;$('viewer-code').value='';source='';viewer=null;selected.clear();style='badge';syncStyle();loadViewer('');});
 $('csv-file').addEventListener('change',async()=>{
- const file=$('csv-file').files[0];$('csv-file').value='';if(!file)return;const request=++csvRead;
+ const file=$('csv-file').files[0];$('csv-file').value='';if(!file)return;const request=++csvRead;csvLoading=true;refreshJourney();
  try{if(file.size>2000000)throw Error('Choose an RF CSV export smaller than 2 MB.');const text=await file.text();if(request!==csvRead)return;const next=parseCatalogue(text,file.name);catalogue=next;$('search').value='';status('csv-status',next.songs.length+' songs loaded from '+next.filename+'.');renderSongs();}
  catch(err){if(request===csvRead)status('csv-status',err.message+(catalogue?' Previous CSV retained.':''),true);}
+ finally{if(request===csvRead){csvLoading=false;refreshJourney();}}
 });
-$('clear-csv').addEventListener('click',()=>{++csvRead;catalogue=null;selected=new Set(viewer?.names||[]);$('search').value='';status('csv-status','No song CSV added yet.');renderSongs();});
+$('clear-csv').addEventListener('click',()=>{++csvRead;csvLoading=false;catalogue=null;selected=new Set(viewer?.names||[]);$('search').value='';status('csv-status','No song CSV added yet.');renderSongs();});
 $('clear-selection').addEventListener('click',()=>{selected.clear();$('selection-error').hidden=true;renderSongs();});
 $('clear-missing').addEventListener('click',()=>{const names=new Set(catalogue.songs.map(song=>song.name));selected=new Set([...selected].filter(name=>names.has(name)));renderSongs();});
 $('search').addEventListener('input',renderSongs);
@@ -80,4 +110,7 @@ $('copy').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(snapshot);if(output===snapshot)status('action-status','HTML copied. Paste it into a separate RF viewer draft.');}
  catch{if(output===snapshot){$('manual').open=true;$('result-code').focus();$('result-code').select();status('action-status','Clipboard access unavailable. Select and copy the generated HTML manually, or download it.');}}
 });
+$('step-back').addEventListener('click',()=>goToStep(activeStep-1));
+$('step-next').addEventListener('click',()=>goToStep(activeStep+1));
+for(const button of document.querySelectorAll('[data-go-step]'))button.addEventListener('click',()=>{const target=Number(button.dataset.goStep);if(target<=furthestStep)goToStep(target);});
 refreshOutput();
