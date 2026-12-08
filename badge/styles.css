@@ -177,3 +177,15 @@ details textarea{margin-top:.6rem}
 .category-select{flex:none;min-height:40px;padding:.4rem .65rem;font-size:.8rem}
 .category-body>.status{margin:.5rem 0 0;font-size:.8rem}
 @media(max-width:360px){.category-row{gap:6px}.category-select{padding:.35rem .5rem}}
+
+/* Small footer disclosure, no banner or automatic modal. */
+.usage-privacy{max-width:700px;margin:0 auto .8rem}
+.usage-privacy>summary{display:inline-block;list-style:none;font-size:.81rem;font-weight:400;cursor:pointer;color:var(--muted);padding:4px 0}
+.usage-privacy>summary::-webkit-details-marker{display:none}
+.usage-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.usage-privacy-content{margin:.55rem auto 0;text-align:left;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper);color:var(--ink);font-size:.85rem;overflow-wrap:anywhere}
+.usage-privacy-content h2{font-size:1rem;margin:0 0 .65rem}
+.usage-privacy-content p{margin:0 0 .75rem}
+.usage-actions{display:flex;flex-wrap:wrap;gap:8px}
+.usage-actions button{min-height:40px;font-size:.82rem;padding:.45rem .7rem}
+.usage-privacy-content>.hint{margin:.65rem 0 0}
