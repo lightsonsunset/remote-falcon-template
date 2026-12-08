@@ -22,7 +22,7 @@ export function createUsageTracker({location,nav={},win={},getStorage,fetcher,no
  const active=()=>production&&!signal()&&preference!=="off"&&
   (mode==="default-on"||mode==="consent-required"&&preference==="on");
  function update(){
-  const blocked=signal();
+  const blocked=signal()||mode==="blocked";
   const enabled=active();
   const message=blocked?"Disabled by your browser privacy preference.":
    !production?"Usage statistics are disabled in previews.":
@@ -83,7 +83,7 @@ export function createUsageTracker({location,nav={},win={},getStorage,fetcher,no
    await check();
   },
   allow(){
-   if(!production||signal())return Promise.resolve();
+   if(!production||signal()||mode==="blocked")return Promise.resolve();
    save("on");return check();
   },
   disable(){
