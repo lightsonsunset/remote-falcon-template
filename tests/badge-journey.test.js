@@ -33,7 +33,8 @@ const html=await readFile(new URL('../badge/index.html',import.meta.url),'utf8')
 const app=(await readFile(new URL('../badge/app.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'');
 const raw='<style>.jukebox-list{color:white}</style><div>{PLAYLISTS}</div>';
 const csv='name,displayName,artist,group,imageUrl,category\nExample A,First song,Artist,,,\nExample B,Second song,Artist,,,';
-function mount(){
+function mount({clipboardBlocked=false}={}){
+ const usageEvents=[];
  const nodes=new Map(),panels=[],nav=[],radios=[];
  let copied='';
  class El{
@@ -44,13 +45,16 @@ function mount(){
   removeAttribute(k){delete this.attrs[k];}
   addEventListener(k,v){this.events[k]=v;}
   focus(){this.focused=true;}
+  select(){this.selected=true;}
+  click(){}
+  remove(){}
   async fire(k){await this.events[k]?.();}
  }
  for(const m of html.matchAll(/\bid="([^"]+)"/g)){assert(!nodes.has(m[1]),'duplicate id '+m[1]);nodes.set(m[1],new El());}
  for(let i=1;i<=4;i++){const p=new El('section');p.dataset.step=String(i);panels.push(p);const b=new El('button');b.dataset.goStep=String(i);nav.push(b);}
  for(const value of ['badge','sash']){const radio=new El('input');radio.value=value;radio.checked=value==='badge';radios.push(radio);}
- const document={getElementById:id=>nodes.get(id),createElement:tag=>new El(tag),createDocumentFragment:()=>new El('fragment'),querySelectorAll:q=>q==='[data-step]'?panels:q==='[data-go-step]'?nav:radios,querySelector:()=>new El('h2')};
- runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){copied=value;}}},journeyAccess,canNavigate,categoryChoicesOf,addCategorySelection,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
+ const document={body:new El('body'),getElementById:id=>nodes.get(id),createElement:tag=>new El(tag),createDocumentFragment:()=>new El('fragment'),querySelectorAll:q=>q==='[data-step]'?panels:q==='[data-go-step]'?nav:radios,querySelector:()=>new El('h2')};
+ runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){if(clipboardBlocked)throw Error('Clipboard blocked');copied=value;}}},mountBadgeUsage:()=>({reached:()=>usageEvents.push(['reached']),exported:(style,revision)=>usageEvents.push([style,revision])}),URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob:class{},setTimeout:()=>{},journeyAccess,canNavigate,categoryChoicesOf,addCategorySelection,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
  const $=id=>nodes.get(id);
  const step=()=>panels.filter(p=>!p.hidden).map(p=>Number(p.dataset.step));
  const next=()=> $('step-next').fire('click');
@@ -58,7 +62,7 @@ function mount(){
  const paste=async value=>{$('viewer-code').value=value;await $('viewer-code').fire('input');};
  const importCsv=async(text=csv)=>{$('csv-file').files=[{name:'songs.csv',size:text.length,text:async()=>text}];await $('csv-file').fire('change');};
  const select=async index=>{const cb=$('song-list').children[index].children[0];cb.checked=true;await cb.fire('change');};
- return {$,step,next,back,paste,importCsv,select,nav,radios,copied:()=>copied};
+ return {$,step,next,back,paste,importCsv,select,nav,radios,usageEvents,copied:()=>copied};
 }
 test('mounted flow retains selection and style across steps and copies generated HTML',async()=>{
  const w=mount();assert.deepEqual(w.step(),[1]);assert(w.$('step-next').disabled);
@@ -179,4 +183,21 @@ test('category limit does not partially select entries or change an existing man
  assert.equal(w.$('song-list').children[1].children[0].checked,false);
  await w.next();await w.next();
  assert.deepEqual(inspectViewer(w.$('result-code').value).names,['Outside']);
+});
+
+test('usage hooks follow actual export actions and not internal HTML generation',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv();await w.select(0);await w.next();
+ assert.deepEqual(w.usageEvents,[]);
+ await w.next();assert.deepEqual(w.usageEvents,[['reached']]);
+ await w.$('copy').fire('click');await w.$('download').fire('click');
+ const revision=w.usageEvents[1][1];assert.equal(w.usageEvents[1][0],'badge');assert.deepEqual(w.usageEvents[2],['badge',revision]);
+ await w.back();await w.next();await w.$('copy').fire('click');assert.deepEqual(w.usageEvents.at(-1),['badge',revision]);
+ await w.back();w.radios[0].checked=false;w.radios[1].checked=true;await w.radios[1].fire('change');await w.next();await w.$('copy').fire('click');
+ assert.equal(w.usageEvents.at(-1)[0],'sash');assert.notEqual(w.usageEvents.at(-1)[1],revision);
+});
+test('failed clipboard and removal-only exports do not count as new badge or sash exports',async()=>{
+ const blocked=mount({clipboardBlocked:true});await blocked.paste(raw);await blocked.next();await blocked.importCsv();await blocked.select(0);await blocked.next();await blocked.next();
+ await blocked.$('copy').fire('click');assert.deepEqual(blocked.usageEvents,[['reached']]);assert(blocked.$('manual').open);
+ const remove=mount();await remove.paste(updateViewer(raw,['Example A'],'badge'));await remove.next();await remove.importCsv();await remove.$('clear-selection').fire('click');await remove.next();await remove.next();await remove.$('copy').fire('click');await remove.$('download').fire('click');
+ assert.deepEqual(remove.usageEvents,[['reached']]);assert.equal(remove.copied(),raw);
 });
