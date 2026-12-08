@@ -90,6 +90,15 @@ export function createUsageTracker({location,nav={},win={},getStorage,fetcher,no
    ++version;
    save("off");update();
   },
+  storageChanged(key,value){
+   if(key!==KEY&&key!==null)return;
+   // An opt-out in another tab also stops this page. Clearing storage does not
+   // silently re-enable a running page.
+   if(key===null||value!=="on"){
+    ++version;preference="off";update();return;
+   }
+   preference="on";void check();
+  },
   reached(){
    if(!reached&&send("export-reached"))reached=true;
   },
@@ -115,6 +124,7 @@ export function mountBadgeUsage(){
   });
   allow.addEventListener("click",()=>{void tracker.allow();});
   disable.addEventListener("click",()=>tracker.disable());
+  window.addEventListener("storage",event=>tracker.storageChanged(event.key,event.newValue));
   // Never await analytics from the editor's normal flow.
   void tracker.start().catch(()=>{status.textContent="Usage statistics are currently unavailable.";});
   return tracker;
