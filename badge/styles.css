@@ -111,7 +111,7 @@ textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8
 .art{display:grid;place-items:center;background:#50725e;border-radius:6px;flex:none;width:38px;height:42px;font-size:1.15rem}
 .sample-copy{font-size:.92rem;font-weight:650;min-width:0;line-height:1.3;overflow-wrap:anywhere}
 .sample-copy small{display:block;font-size:.77rem;color:#d9e7dc;font-weight:400}
-.pill,.ribbon{background:var(--gold);color:#241a06;font-weight:850;font-size:.72rem}
+.pill,.ribbon{background:var(--badge-colour,var(--gold));color:var(--badge-text,#241a06);font-weight:850;font-size:.72rem}
 .pill{display:table;margin-top:5px;border-radius:999px;padding:2px 7px}
 .sash-sample{padding-right:42px}
 .ribbon{position:absolute;top:14px;right:-30px;width:100px;text-align:center;transform:rotate(45deg);padding:3px 0}
@@ -189,3 +189,20 @@ details textarea{margin-top:.6rem}
 .usage-actions{display:flex;flex-wrap:wrap;gap:8px}
 .usage-actions button{min-height:40px;font-size:.82rem;padding:.45rem .7rem}
 .usage-privacy-content>.hint{margin:.65rem 0 0}
+
+/* One shared colour for Badge and Sash; native controls work with both page themes. */
+.colour-controls{border:0;border-top:1px solid var(--line);min-width:0;padding:16px 0 0;margin:16px 0 0}
+.colour-controls legend{font-size:.98rem;font-weight:700;padding:0 8px 0 0}
+.colour-controls>.hint{margin:.1rem 0 .65rem}
+.colour-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.colour-preset{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:72px;padding:6px 2px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font-size:.76rem;cursor:pointer}
+.colour-preset:hover{background:var(--soft)}
+.colour-preset[aria-pressed="true"]{border-color:var(--green);background:var(--soft);font-weight:700}
+.colour-swatch{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:var(--swatch);color:var(--swatch-text);border:1px solid #80808080;font-size:1.05rem;line-height:1}
+.colour-preset[aria-pressed="true"] .colour-swatch::after{content:"✓";font-weight:800}
+.custom-colour{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:.86rem}
+.custom-colour label{font-weight:600;cursor:pointer}
+.custom-colour input{width:48px;height:44px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.colour-value{font-size:.76rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+#colour-hint{margin:.45rem 0 0}
+@media(max-width:540px){.colour-presets{grid-template-columns:repeat(3,minmax(0,1fr))}.colour-preset{min-height:64px}}
