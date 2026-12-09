@@ -3,9 +3,9 @@ import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSe
 import {journeyAccess,canNavigate} from './journey.js';
 import {categoryChoicesOf,addCategorySelection} from './category-selection.js';
 import {mountBadgeUsage} from './usage.js';
-import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
+import {inspectViewer,updateViewer,LIMIT,MAX_HTML,DEFAULT_COLOUR,COLOUR_PRESETS,normaliseColour,badgeTextColour} from '../src/new-badge-tool.js?v=2';
 const $=id=>document.getElementById(id);
-let source='',viewer=null,catalogue=null,entries=[],selected=new Set(),style='badge',output='',viewerFilename='viewer.html',viewerRead=0,csvRead=0;
+let source='',viewer=null,catalogue=null,entries=[],selected=new Set(),style='badge',colour=DEFAULT_COLOUR,output='',viewerFilename='viewer.html',viewerRead=0,csvRead=0;
 let activeStep=1,furthestStep=1,viewerLoading=false,csvLoading=false,outputError='';
 let outputRevision=0;
 const usage=mountBadgeUsage();
@@ -44,7 +44,7 @@ function refreshOutput(){
  try{$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';status('action-status','');
  if(!viewer||!catalogue){status('output-status','Add valid viewer code and a song CSV to continue.');return;}
  if(!selected.size&&!viewer.names.length){status('output-status','Select at least one new song.');return;}
- try{output=updateViewer(source,[...selected],style);if(output!==previousOutput)outputRevision++;$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
+ try{output=updateViewer(source,[...selected],style,colour);if(output!==previousOutput)outputRevision++;$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
  status('output-status',selected.size?describeSelection(entries,selected)+' marked NEW · '+(style==='badge'?'Badge':'Sash')+'. Ready to export.':'All badges previously added by this tool will be removed.');
  }catch(err){outputError=err.message;status('output-status',err.message,true);}
  }finally{refreshJourney();}
@@ -132,11 +132,40 @@ function renderSongs(){
  }
  list.append(fragment);$('song-empty').hidden=!!matches.length;refreshSelection();
 }
-function syncStyle(){for(const control of document.querySelectorAll('input[name="style"]'))control.checked=control.value===style;}
+const colourButtons=[];
+function syncColour(){
+ const panel=$('style-panel');
+ panel.style.setProperty('--badge-colour',colour);
+ panel.style.setProperty('--badge-text',badgeTextColour(colour));
+ $('custom-colour').value=colour;
+ $('colour-value').textContent=colour.toUpperCase();
+ for(const {button,value} of colourButtons)button.setAttribute('aria-pressed',String(value===colour));
+}
+function chooseColour(value){
+ try{colour=normaliseColour(value);}catch{return;}
+ syncColour();refreshOutput();
+}
+function mountColours(){
+ const container=$('colour-presets');
+ for(const {name,value} of COLOUR_PRESETS){
+  const button=element('button','colour-preset');
+  button.type='button';button.setAttribute('aria-label',name+' badge colour');
+  const swatch=element('span','colour-swatch');swatch.setAttribute('aria-hidden','true');
+  swatch.style.setProperty('--swatch',value);swatch.style.setProperty('--swatch-text',badgeTextColour(value));
+  button.append(swatch,element('span','',name));container.append(button);
+  button.addEventListener('click',()=>chooseColour(value));
+  colourButtons.push({button,value});
+ }
+ // Keep the generated output in sync even if a browser only emits input.
+ $('custom-colour').addEventListener('input',()=>chooseColour($('custom-colour').value));
+ $('custom-colour').addEventListener('change',()=>chooseColour($('custom-colour').value));
+ syncColour();
+}
+function syncStyle(){for(const control of document.querySelectorAll('input[name="style"]'))control.checked=control.value===style;syncColour();}
 function loadViewer(text,filename='viewer.html'){
  source=text;viewer=null;viewerFilename=filename;clearCategoryStatus();$('viewer-warnings').hidden=true;$('viewer-warnings').replaceChildren();
  try{
-  viewer=inspectViewer(text);selected=new Set(viewer.names);style=viewer.style;syncStyle();
+  viewer=inspectViewer(text);selected=new Set(viewer.names);style=viewer.style;colour=viewer.colour;syncStyle();
   status('viewer-status',viewer.names.length?'Viewer loaded · '+viewer.names.length+' previous NEW selections restored.':'Viewer code loaded.');
   if(viewer.warnings.length){$('viewer-warnings').hidden=false;for(const warning of viewer.warnings)$('viewer-warnings').append(element('p','',warning));}
  }catch(err){status('viewer-status',text.trim()?err.message:'No viewer code added yet.',!!text.trim());}
@@ -149,7 +178,7 @@ $('viewer-file').addEventListener('change',async()=>{
  catch(err){if(request===viewerRead){status('viewer-status',err.message+(viewer?' Previous viewer retained.':''),true);}}
  finally{if(request===viewerRead){viewerLoading=false;refreshJourney();}}
 });
-$('clear-viewer').addEventListener('click',()=>{++viewerRead;viewerLoading=false;$('viewer-code').value='';source='';viewer=null;selected.clear();style='badge';syncStyle();loadViewer('');});
+$('clear-viewer').addEventListener('click',()=>{++viewerRead;viewerLoading=false;$('viewer-code').value='';source='';viewer=null;selected.clear();style='badge';colour=DEFAULT_COLOUR;syncStyle();loadViewer('');});
 $('csv-file').addEventListener('change',async()=>{
  const file=$('csv-file').files[0];$('csv-file').value='';if(!file)return;const request=++csvRead;csvLoading=true;refreshJourney();
  try{if(file.size>2000000)throw Error('Choose an RF CSV export smaller than 2 MB.');const text=await file.text();if(request!==csvRead)return;const next=parseCatalogue(text,file.name,{preserveGroupName:true});const nextEntries=requestableEntriesOf(next);catalogue=next;entries=nextEntries;renderCategoryChoices();$('search').value='';status('csv-status',describeEntries(entries)+' loaded from '+next.filename+'.');renderSongs();}
@@ -174,4 +203,5 @@ $('copy').addEventListener('click',async()=>{
 $('step-back').addEventListener('click',()=>goToStep(activeStep-1));
 $('step-next').addEventListener('click',()=>goToStep(activeStep+1));
 for(const button of document.querySelectorAll('[data-go-step]'))button.addEventListener('click',()=>{const target=Number(button.dataset.goStep);if(target<=furthestStep)goToStep(target);});
+mountColours();
 refreshOutput();
