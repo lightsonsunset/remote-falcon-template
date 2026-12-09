@@ -6,7 +6,7 @@ import {journeyAccess,canNavigate} from '../badge/journey.js';
 import {categoryChoicesOf,addCategorySelection} from '../badge/category-selection.js';
 import {parseCatalogue} from '../src/catalogue.js';
 import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection} from '../src/requestable-entries.js';
-import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
+import {inspectViewer,updateViewer,LIMIT,MAX_HTML,DEFAULT_COLOUR,COLOUR_PRESETS,normaliseColour,badgeTextColour} from '../src/new-badge-tool.js';
 const ready={viewerReady:true,catalogueReady:true,selectedCount:1,outputReady:true};
 test('steps are gated by valid inputs, pending reads and export generation',()=>{
  assert.equal(journeyAccess().lastReachable,1);
@@ -38,7 +38,7 @@ function mount({clipboardBlocked=false}={}){
  const nodes=new Map(),panels=[],nav=[],radios=[];
  let copied='';
  class El{
-  constructor(tag='div'){this.tagName=tag;this.children=[];this.hidden=false;this.disabled=false;this.checked=false;this.value='';this.textContent='';this.attrs={};this.events={};this.dataset={};this.files=[];this.classList={toggle(){}};}
+  constructor(tag='div'){this.tagName=tag;this.children=[];this.hidden=false;this.disabled=false;this.checked=false;this.value='';this.textContent='';this.attrs={};this.events={};this.dataset={};this.files=[];this.classList={toggle(){}};this.style={setProperty:(key,value)=>{this.style[key]=value;}};}
   append(...children){for(const c of children){if(c.tagName==='fragment')this.children.push(...c.children);else this.children.push(c);}}
   replaceChildren(){this.children=[];}
   setAttribute(k,v){this.attrs[k]=v;}
@@ -54,7 +54,7 @@ function mount({clipboardBlocked=false}={}){
  for(let i=1;i<=4;i++){const p=new El('section');p.dataset.step=String(i);panels.push(p);const b=new El('button');b.dataset.goStep=String(i);nav.push(b);}
  for(const value of ['badge','sash']){const radio=new El('input');radio.value=value;radio.checked=value==='badge';radios.push(radio);}
  const document={body:new El('body'),getElementById:id=>nodes.get(id),createElement:tag=>new El(tag),createDocumentFragment:()=>new El('fragment'),querySelectorAll:q=>q==='[data-step]'?panels:q==='[data-go-step]'?nav:radios,querySelector:()=>new El('h2')};
- runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){if(clipboardBlocked)throw Error('Clipboard blocked');copied=value;}}},mountBadgeUsage:()=>({reached:()=>usageEvents.push(['reached']),exported:(style,revision)=>usageEvents.push([style,revision])}),URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob:class{},setTimeout:()=>{},journeyAccess,canNavigate,categoryChoicesOf,addCategorySelection,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML});
+ runInNewContext(app,{document,window:{scrollTo(){}},navigator:{clipboard:{async writeText(value){if(clipboardBlocked)throw Error('Clipboard blocked');copied=value;}}},mountBadgeUsage:()=>({reached:()=>usageEvents.push(['reached']),exported:(style,revision)=>usageEvents.push([style,revision])}),URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob:class{},setTimeout:()=>{},journeyAccess,canNavigate,categoryChoicesOf,addCategorySelection,parseCatalogue,requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection,inspectViewer,updateViewer,LIMIT,MAX_HTML,DEFAULT_COLOUR,COLOUR_PRESETS,normaliseColour,badgeTextColour});
  const $=id=>nodes.get(id);
  const step=()=>panels.filter(p=>!p.hidden).map(p=>Number(p.dataset.step));
  const next=()=> $('step-next').fire('click');
@@ -200,4 +200,39 @@ test('failed clipboard and removal-only exports do not count as new badge or sas
  await blocked.$('copy').fire('click');assert.deepEqual(blocked.usageEvents,[['reached']]);assert(blocked.$('manual').open);
  const remove=mount();await remove.paste(updateViewer(raw,['Example A'],'badge'));await remove.next();await remove.importCsv();await remove.$('clear-selection').fire('click');await remove.next();await remove.next();await remove.$('copy').fire('click');await remove.$('download').fire('click');
  assert.deepEqual(remove.usageEvents,[['reached']]);assert.equal(remove.copied(),raw);
+});
+
+test('colour presets and native custom picker update both samples, persist through navigation and export',async()=>{
+ const w=mount();await w.paste(raw);await w.next();await w.importCsv();await w.select(0);await w.next();
+ const buttons=w.$('colour-presets').children;
+ assert.equal(buttons.length,6);
+ assert.equal(buttons[0].attrs['aria-pressed'],'true');
+ assert.equal(w.$('custom-colour').value,DEFAULT_COLOUR);
+ await buttons[1].fire('click');
+ assert.equal(buttons[1].attrs['aria-pressed'],'true');
+ assert.equal(buttons[0].attrs['aria-pressed'],'false');
+ assert.equal(w.$('style-panel').style['--badge-colour'],'#b91c2c');
+ assert.equal(w.$('style-panel').style['--badge-text'],'#ffffff');
+ w.$('custom-colour').value='#abcdef';await w.$('custom-colour').fire('input');
+ assert.equal(w.$('style-panel').style['--badge-colour'],'#abcdef');
+ assert.equal(w.$('style-panel').style['--badge-text'],'#000000');
+ assert.equal(w.$('colour-value').textContent,'#ABCDEF');
+ assert(buttons.every(b=>b.attrs['aria-pressed']==='false'));
+ await w.back();await w.next();
+ assert.equal(w.$('custom-colour').value,'#abcdef');
+ w.radios[0].checked=false;w.radios[1].checked=true;await w.radios[1].fire('change');
+ assert.equal(w.$('custom-colour').value,'#abcdef');
+ assert.deepEqual(w.usageEvents,[]);
+ await w.next();await w.$('copy').fire('click');
+ const generated=w.copied(),info=inspectViewer(generated);
+ assert.equal(info.colour,'#abcdef');
+ assert.equal(info.style,'sash');
+ assert.deepEqual(info.names,['Example A']);
+ const restored=mount();await restored.paste(generated);await restored.next();await restored.importCsv();await restored.next();
+ assert.equal(restored.$('custom-colour').value,'#abcdef');
+ assert(restored.radios[1].checked);
+ await restored.next();assert.equal(restored.$('result-code').value,generated);
+ await restored.nav[0].fire('click');await restored.$('clear-viewer').fire('click');
+ assert.equal(restored.$('custom-colour').value,DEFAULT_COLOUR);
+ assert.equal(restored.$('colour-presets').children[0].attrs['aria-pressed'],'true');
 });
