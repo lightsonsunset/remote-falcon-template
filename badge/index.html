@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef"><meta name="description" content="Add NEW labels to selected songs on your Remote Falcon viewer. Free, private, no coding required.">
 <title>NEW Song Badge Tool | Lights on Sunset</title>
-<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=7">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=8">
 <link rel="canonical" href="https://lightsonsunset.github.io/remote-falcon-template/badge/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lights on Sunset">
@@ -68,12 +68,20 @@
 <div id="missing" class="notice" hidden><p id="missing-text"></p><button type="button" id="clear-missing">Remove missing entries</button></div><div id="song-list" role="group" aria-label="Choose which songs are NEW"></div><p id="song-empty" class="status" hidden>No matching songs.</p></div>
 <p id="selection-error" class="status error" role="alert" hidden></p>
 </section>
-<section class="panel style-panel" data-step="3" aria-labelledby="style-title" hidden>
+<section class="panel style-panel" id="style-panel" data-step="3" aria-labelledby="style-title" hidden>
 <h2 id="style-title" tabindex="-1">Choose a style</h2><p>Start with Badge for a more flexible fit, or choose Sash for a corner ribbon.</p>
 <fieldset class="styles"><legend class="sr-only">NEW label style</legend>
 <label class="style-choice"><span class="style-name"><input type="radio" name="style" value="badge" checked><strong>Badge</strong><small>Recommended</small></span><span class="sample"><span class="art" aria-hidden="true">♪</span><span class="sample-copy">Your new song<small>Artist name</small><span class="pill">NEW</span></span></span></label>
 <label class="style-choice"><span class="style-name"><input type="radio" name="style" value="sash"><strong>Sash</strong></span><span class="sample sash-sample"><span class="art" aria-hidden="true">♪</span><span class="sample-copy">Your new song<small>Artist name</small></span><span class="ribbon">NEW</span></span></label>
-</fieldset><p class="hint">Illustrative style samples, not a preview of your viewer. Actual appearance depends on your viewer's CSS.</p>
+</fieldset>
+<fieldset class="colour-controls">
+ <legend>Badge colour</legend>
+ <p class="hint">Choose a colour to complement your viewer page.</p>
+ <div id="colour-presets" class="colour-presets" role="group" aria-label="Preset badge colours"></div>
+ <div class="custom-colour"><label for="custom-colour">Custom colour</label><input type="color" id="custom-colour" value="#f9d66b" aria-describedby="colour-hint"><span id="colour-value" class="colour-value">#F9D66B</span></div>
+ <p id="colour-hint" class="hint">Text colour adjusts automatically for readability.</p>
+</fieldset>
+<p class="hint">Illustrative style samples, not a preview of your viewer. Actual appearance depends on your viewer's CSS.</p>
 </section>
 </div>
 <section class="panel output" data-step="4" aria-labelledby="export-title" hidden>
@@ -83,7 +91,7 @@
 <div class="output-tools"><div class="export-actions"><button type="button" class="primary" id="download" disabled>Download updated HTML</button><button type="button" id="copy" disabled>Copy updated HTML</button></div>
 <p id="action-status" class="status" role="status"></p></div>
 <div class="output-more"><details id="manual" hidden><summary>View or manually copy generated HTML</summary><label class="sr-only" for="result-code">Generated HTML</label><textarea id="result-code" spellcheck="false" readonly rows="7"></textarea></details>
-<details><summary>Change or remove badges later</summary><p>Import this tool's previously generated HTML and your latest CSV. Your earlier selections and style are restored. Untick songs or groups, or clear all selections to remove this tool's badges. Existing badges from another tool or template are not removed; categories are not changed.</p></details></div>
+<details><summary>Change or remove badges later</summary><p>Import this tool's previously generated HTML and your latest CSV. Your earlier selections, style and colour are restored. Untick songs or groups, or clear all selections to remove this tool's badges. Existing badges from another tool or template are not removed; categories are not changed.</p></details></div>
 </section>
 <div class="journey-actions" id="journey-actions" hidden>
   <button type="button" id="step-back" class="quiet" hidden>← Back</button>
@@ -108,5 +116,5 @@
  </div>
 </details>
 A free community tool by <strong>Lights on Sunset</strong> · Independent of Remote Falcon · <a href="../LICENSE">GPL-3.0</a> · <a href="https://github.com/lightsonsunset/remote-falcon-template/issues/new?template=badge-tool.yml" target="_blank" rel="noopener noreferrer">Feedback, issues &amp; ideas</a></footer>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=6"></script>
 </body></html>
