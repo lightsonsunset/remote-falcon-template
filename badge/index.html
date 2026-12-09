@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef"><meta name="description" content="Add NEW labels to selected songs on your Remote Falcon viewer. Free, private, no coding required.">
 <title>NEW Song Badge Tool | Lights on Sunset</title>
-<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=6">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=7">
 <link rel="canonical" href="https://lightsonsunset.github.io/remote-falcon-template/badge/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lights on Sunset">
@@ -92,8 +92,21 @@
 </div>
 </div>
 </div>
-<p class="privacy">Your HTML and song CSV stay in your browser. Nothing is uploaded.</p>
+<p class="privacy">Your HTML and song CSV stay in your browser.</p>
 </main>
-<footer class="shell footer">A free community tool by <strong>Lights on Sunset</strong> · Independent of Remote Falcon · <a href="../LICENSE">GPL-3.0</a> · <a href="https://github.com/lightsonsunset/remote-falcon-template/issues/new?template=badge-tool.yml" target="_blank" rel="noopener noreferrer">Feedback, issues &amp; ideas</a></footer>
-<script type="module" src="./app.js?v=4"></script>
+<footer class="shell footer">
+<details class="usage-privacy">
+ <summary>Aggregate usage statistics <span aria-hidden="true">·</span> <span class="usage-link">Privacy &amp; choices</span></summary>
+ <div class="usage-privacy-content">
+  <h2>Privacy &amp; usage statistics</h2>
+  <p>We use daily aggregate counts of page opens, visits to the export step and Badge or Sash exports to help improve this free tool. Your HTML, song CSV, song selections and viewer code are never sent to our analytics service. No analytics cookies, visitor identifiers or fingerprints are used.</p>
+  <p>Cloudflare processes ordinary network connection information, including IP addresses, to handle requests. Approximate country information is used only to decide whether usage measurement may be enabled by default. Our database stores only the date, tool, event and total count, not IP addresses, countries or individual visitor records. See <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare's privacy policy</a>.</p>
+  <p>Usage measurement is optional. It starts enabled only in Australia when permitted; elsewhere it stays off unless you choose to allow it. Browser privacy signals override your choice. We remember your preference in this browser where storage is available. Disabling statistics does not affect the tool.</p>
+  <p id="usage-status" class="status" role="status">Usage statistics are not active until availability is checked.</p>
+  <div class="usage-actions"><button id="usage-allow" type="button" disabled>Allow usage statistics</button><button id="usage-disable" type="button" disabled>Disable usage statistics</button></div>
+  <p id="usage-storage-note" class="hint" hidden>Browser storage is unavailable. Your choice may apply only to this page.</p>
+ </div>
+</details>
+A free community tool by <strong>Lights on Sunset</strong> · Independent of Remote Falcon · <a href="../LICENSE">GPL-3.0</a> · <a href="https://github.com/lightsonsunset/remote-falcon-template/issues/new?template=badge-tool.yml" target="_blank" rel="noopener noreferrer">Feedback, issues &amp; ideas</a></footer>
+<script type="module" src="./app.js?v=5"></script>
 </body></html>

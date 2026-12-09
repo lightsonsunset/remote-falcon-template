@@ -2,10 +2,13 @@ import {parseCatalogue} from '../src/catalogue.js';
 import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSelection} from '../src/requestable-entries.js';
 import {journeyAccess,canNavigate} from './journey.js';
 import {categoryChoicesOf,addCategorySelection} from './category-selection.js';
+import {mountBadgeUsage} from './usage.js';
 import {inspectViewer,updateViewer,LIMIT,MAX_HTML} from '../src/new-badge-tool.js';
 const $=id=>document.getElementById(id);
 let source='',viewer=null,catalogue=null,entries=[],selected=new Set(),style='badge',output='',viewerFilename='viewer.html',viewerRead=0,csvRead=0;
 let activeStep=1,furthestStep=1,viewerLoading=false,csvLoading=false,outputError='';
+let outputRevision=0;
+const usage=mountBadgeUsage();
 let categoryRows=[];
 const visibleCheckboxes=new Map();
 const status=(id,message,error=false)=>{const node=$(id);node.textContent=message;node.classList.toggle('error',error);};
@@ -31,15 +34,17 @@ function refreshJourney(){
 function goToStep(target){
  if(!canNavigate(target,activeStep,furthestStep,access())||target===activeStep)return;
  activeStep=target;furthestStep=Math.max(furthestStep,target);refreshJourney();
+ if(activeStep===4&&output)usage.reached();
  const heading=document.querySelector('[data-step="'+target+'"] h2');
  heading?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'auto'});
 }
 function refreshOutput(){
+ const previousOutput=output;
  output='';outputError='';
  try{$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';status('action-status','');
  if(!viewer||!catalogue){status('output-status','Add valid viewer code and a song CSV to continue.');return;}
  if(!selected.size&&!viewer.names.length){status('output-status','Select at least one new song.');return;}
- try{output=updateViewer(source,[...selected],style);$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
+ try{output=updateViewer(source,[...selected],style);if(output!==previousOutput)outputRevision++;$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
  status('output-status',selected.size?describeSelection(entries,selected)+' marked NEW · '+(style==='badge'?'Badge':'Sash')+'. Ready to export.':'All badges previously added by this tool will be removed.');
  }catch(err){outputError=err.message;status('output-status',err.message,true);}
  }finally{refreshJourney();}
@@ -159,11 +164,11 @@ for(const control of document.querySelectorAll('input[name="style"]'))control.ad
 $('download').addEventListener('click',()=>{
  if(!output)return;
  const name=viewerFilename.replace(/\.(?:html?|txt)$/i,'').replace(/-new-badges$/i,'').replace(/[^a-z0-9 _.-]/gi,'-').slice(0,100)||'viewer';
- const url=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=name+'-new-badges.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('action-status','Download requested. Test the updated HTML in a new RF viewer page.');
+ const url=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=name+'-new-badges.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(selected.size)usage.exported(style,outputRevision);status('action-status','Download requested. Test the updated HTML in a new RF viewer page.');
 });
 $('copy').addEventListener('click',async()=>{
- if(!output)return;const snapshot=output;
- try{await navigator.clipboard.writeText(snapshot);if(output===snapshot)status('action-status','HTML copied. Paste it into a separate RF viewer draft.');}
+ if(!output)return;const snapshot=output,snapshotRevision=outputRevision,snapshotStyle=style,hasBadges=selected.size>0;
+ try{await navigator.clipboard.writeText(snapshot);if(hasBadges)usage.exported(snapshotStyle,snapshotRevision);if(output===snapshot)status('action-status','HTML copied. Paste it into a separate RF viewer draft.');}
  catch{if(output===snapshot){$('manual').open=true;$('result-code').focus();$('result-code').select();status('action-status','Clipboard access unavailable. Select and copy the generated HTML manually, or download it.');}}
 });
 $('step-back').addEventListener('click',()=>goToStep(activeStep-1));
