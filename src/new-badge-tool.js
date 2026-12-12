@@ -1,5 +1,5 @@
 // Standalone editor-only helper. GPL-3.0-only. No uploaded HTML is executed.
-const ID="los-new-badge-tool",MARK="LOS NEW BADGE TOOL v1 ",MARK_COLOUR="LOS NEW BADGE TOOL v2 ",LIMIT=200,MAX_HTML=5000000;
+const ID="los-new-badge-tool",MARK="LOS NEW BADGE TOOL v1 ",MARK_COLOUR="LOS NEW BADGE TOOL v2 ",MARK_DYNAMIC="LOS NEW BADGE TOOL v3 ",LIMIT=200,MAX_HTML=5000000;
 const DEFAULT_COLOUR="#f9d66b";
 const COLOUR_PRESETS=Object.freeze([
  Object.freeze({name:"Gold",value:DEFAULT_COLOUR}),
@@ -43,12 +43,24 @@ function badgeCSS(names,style,colour=DEFAULT_COLOUR){
  return selector+" {\n  position:relative!important;overflow:hidden!important;box-sizing:border-box!important;padding-inline-end:4.25rem!important;\n}\n"+selector+"::after {\n  "+shared+"\n  position:absolute!important;top:.75rem!important;right:-1.85rem!important;width:6.2rem!important;padding:.15rem 0!important;transform:rotate(45deg)!important;border-radius:0!important;box-shadow:0 1px 4px #0003!important;\n}";
 }
 
-function buildBlock(names,style,colour=DEFAULT_COLOUR){
+// Dynamic Menu uses a non-wrapping flex row with hidden overflow in Voting mode.
+// Apply a narrow-screen repair only to exact selected keys in the music tab.
+function dynamicVotingCSS(names,style){
+ const selector=".content__body.tab-green .cell-vote-playlist:is("+names.map(n=>'[data-key="'+escapeName(n)+'"]').join(",\n  ")+")";
+ return "@media (max-width:480px) {\n"+selector+" {\n  flex-wrap:wrap!important;min-width:0!important;overflow-wrap:anywhere!important;"+(style==="sash"?"min-block-size:4.5rem!important;":"")+"\n}\n"+selector+" .cell-vote-playlist-artist {\n  min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;\n}\n"+selector+" img {\n  flex-shrink:0!important;\n}\n}";
+}
+
+function hasDynamicVotingLayout(styles){
+ return styles.some(({content})=>/\.rf_menu__item\b/.test(content)&&/\.content__body\b/.test(content)&&/\.cell-vote-playlist\s*\{[^{}]*\bdisplay\s*:\s*flex\b/i.test(content));
+}
+
+function buildBlock(names,style,colour=DEFAULT_COLOUR,dynamicVoting=false){
  colour=normaliseColour(colour);
- const css=badgeCSS(names,style,colour);
+ let css=badgeCSS(names,style,colour);
  if(!css)return "";
- // Keep gold exports byte-for-byte compatible with v1; other colours use v2.
- const legacy=colour===DEFAULT_COLOUR,mark=legacy?MARK:MARK_COLOUR;
+ // Retain exact v1/v2 bytes for unaffected templates; v3 records the responsive correction.
+ if(dynamicVoting)css+="\n"+dynamicVotingCSS(names,style);
+ const legacy=!dynamicVoting&&colour===DEFAULT_COLOUR,mark=dynamicVoting?MARK_DYNAMIC:legacy?MARK:MARK_COLOUR;
  const config=legacy?{style,names}:{style,names,colour};
  return '<style id="'+ID+'">\n/* '+mark+encodeURIComponent(JSON.stringify(config))+' */\n'+css+'\n</style>';
 }
@@ -86,18 +98,18 @@ function inspectViewer(html){
  if(typeof html!=="string"||!html.trim()||html.length>MAX_HTML)throw Error("Paste or upload a viewer page smaller than 5 MB.");
  const parsed=scanHTML(html);
  if(!parsed.hasPlaylist)throw Error("This does not look like RF viewer code: the {PLAYLISTS} placeholder is missing. Copy the HTML from the RF Viewer Page editor, not the live page source.");
- const owned=parsed.styles.filter(s=>new RegExp("\\bid\\s*=\\s*(?:\""+ID+"\"|'"+ID+"'|"+ID+"(?=\\s|>))","i").test(s.tag)||s.content.includes("/* "+MARK)||s.content.includes("/* "+MARK_COLOUR));
+ const owned=parsed.styles.filter(s=>new RegExp("\\bid\\s*=\\s*(?:\""+ID+"\"|'"+ID+"'|"+ID+"(?=\\s|>))","i").test(s.tag)||s.content.includes("/* "+MARK)||s.content.includes("/* "+MARK_COLOUR)||s.content.includes("/* "+MARK_DYNAMIC));
  if(owned.length>1)throw Error("More than one NEW Badge Tool block was found. Restore an unmodified copy before continuing.");
  let original=html,names=[],style="badge",colour=DEFAULT_COLOUR;
  if(owned.length){
   const s=owned[0];
   try{
-   const meta=/\/\* LOS NEW BADGE TOOL (v1|v2) ([^\s]+) \*\//.exec(s.content);
+   const meta=/\/\* LOS NEW BADGE TOOL (v1|v2|v3) ([^\s]+) \*\//.exec(s.content);
    if(!meta)throw Error();
    const config=JSON.parse(decodeURIComponent(meta[2]));
    validateChoices(config.names,config.style);
    const restoredColour=meta[1]==="v1"?DEFAULT_COLOUR:normaliseColour(config.colour);
-   if(!config.names.length||html.slice(s.start,s.end).replace(/\r\n/g,"\n")!==buildBlock(config.names,config.style,restoredColour))throw Error();
+   if(!config.names.length||html.slice(s.start,s.end).replace(/\r\n/g,"\n")!==buildBlock(config.names,config.style,restoredColour,meta[1]==="v3"))throw Error();
    names=config.names;style=config.style;colour=restoredColour;original=html.slice(0,s.start)+html.slice(s.end);
   }catch{throw Error("The existing NEW Badge Tool block has been edited or is not recognised. Use an unmodified tool export or your original viewer code.");}
  }
@@ -106,14 +118,14 @@ function inspectViewer(html){
  if(base.styles.some(s=>/(?:jukebox-list|cell-vote-playlist)[^{}]{0,1000}::after\b/i.test(s.content)))warnings.push("This viewer already styles song-card labels. The NEW treatment uses the same CSS label slot and may override an existing decoration on selected songs. Check both music modes in an RF draft.");
  if(base.styles.some(s=>/--new-badge-display\s*:/i.test(s.content)))warnings.push("This template has its own category-based NEW labels. They remain unchanged on unselected songs; this tool only manages the songs you tick. Check your original template settings if you want to turn those labels off.");
  if(base.styles.some(s=>/NEW SONG ASSIGNMENTS|MOVING HEADS ASSIGNMENTS/i.test(s.content)))warnings.push("Existing template badges and category filters are not managed by this tool. Use your template customiser to change those settings.");
- return {original,names,style,colour,warnings,insertion:base.insertion};
+ return {original,names,style,colour,warnings,insertion:base.insertion,dynamicVoting:hasDynamicVotingLayout(base.styles)};
 }
 
 function updateViewer(html,names,style,colour=DEFAULT_COLOUR){
  validateChoices(names,style);
  colour=normaliseColour(colour);
- const {original,insertion}=inspectViewer(html);
- const block=buildBlock(names,style,colour);
+ const {original,insertion,dynamicVoting}=inspectViewer(html);
+ const block=buildBlock(names,style,colour,dynamicVoting);
  const result=original.slice(0,insertion)+block+original.slice(insertion);
  if(result.length>MAX_HTML)throw Error("The updated viewer is larger than 5 MB.");
  return result;
