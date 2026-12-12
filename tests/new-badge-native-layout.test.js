@@ -7,7 +7,7 @@ import {inspectViewer,updateViewer} from '../src/new-badge-tool.js';
 // source settings and wrappers below are fixture inputs, not hosted pages.
 const fixtures=JSON.parse(readFileSync(new URL('./fixtures/native-badge-layouts.json',import.meta.url),'utf8'));
 const plain='<div>{PLAYLISTS}</div>';
-const names=['Group 1','I Want a Hippopotamus for Christmas','Zero','A</style><script>alert(1)</script>','A "quoted" \\ song'];
+const names=['Group 1','I Want a Hippopotamus for Christmas','Zero','A</style><script>alert(1)</script>','A</StYlE><SCRIPT data-test="x">alert(1)</SCRIPT>','A "quoted" \\ song'];
 const viewer=(f,state='inline-block')=>`<style>:root{--new-badge-display: ${state};--new-badge-text:"NEW";--ink:#161616}\n${f.css}</style><div class="${f.profile}">{PLAYLISTS}</div>`;
 const previous=(source,style,colour)=>updateViewer(plain,names,style,colour).replace(plain,()=>source);
 for(const f of fixtures)for(const state of ['inline-block','none'])for(const colour of ['#f9d66b','#753eb5'])test(`${f.name}, native ${state}, ${colour}: right-aligned badge and round trip`,()=>{
@@ -25,7 +25,8 @@ for(const f of fixtures)for(const state of ['inline-block','none'])for(const col
  assert.match(block,/content:"NEW"!important/);
  assert(block.includes('background:'+colour+'!important'));
  assert.match(block,/pointer-events:none!important/);
- assert.doesNotMatch(block,/::before|\.cell-vote\b(?!-playlist)|--new-badge-display|category-section|<script>/);
+ assert.doesNotMatch(block,/::before|\.cell-vote\b(?!-playlist)|--new-badge-display|category-section/);
+ assert.doesNotMatch(block,/<script\b/i);
  assert.equal((block.match(/content:"NEW"!important/g)||[]).length,1);
  assert.equal(updateViewer(out,names,'badge',colour),out);
  assert.equal(updateViewer(out,[],'badge',colour),source);
