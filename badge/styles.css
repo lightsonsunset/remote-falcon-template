@@ -206,3 +206,16 @@ details textarea{margin-top:.6rem}
 .colour-value{font-size:.76rem;font-variant-numeric:tabular-nums;color:var(--muted)}
 #colour-hint{margin:.45rem 0 0}
 @media(max-width:540px){.colour-presets{grid-template-columns:repeat(3,minmax(0,1fr))}.colour-preset{min-height:64px}}
+
+/* Optional native-label choice, shown only for compatible viewers. */
+.native-label-choice{min-width:0;border:1px solid var(--line);border-radius:12px;margin:1rem 0;padding:12px;background:var(--paper)}
+.native-label-choice legend{font-weight:750;padding:0 .35rem;font-size:.95rem;color:var(--ink)}
+.native-label-choice>p{font-size:.88rem;color:var(--muted);margin:.15rem 0 .75rem}
+.native-label-option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px;margin:.5rem 0;cursor:pointer;min-width:0}
+.native-label-option:has(input:checked){border-color:var(--green);background:var(--soft)}
+.native-label-option input{margin:.2rem 0 0;flex:none}
+.native-label-option span{min-width:0;flex:1}
+.native-label-option strong{display:block;font-size:.9rem}
+.native-label-option small{display:block;color:var(--muted);font-size:.8rem;margin:.2rem 0 0}
+.native-label-choice>p.hint{margin:.65rem 0 0}
+#native-label-summary{margin:.35rem 0 0}

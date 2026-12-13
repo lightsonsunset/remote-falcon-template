@@ -1,5 +1,5 @@
 // Standalone editor-only helper. GPL-3.0-only. No uploaded HTML is executed.
-const ID="los-new-badge-tool",MARK="LOS NEW BADGE TOOL v1 ",MARK_COLOUR="LOS NEW BADGE TOOL v2 ",MARK_DYNAMIC="LOS NEW BADGE TOOL v3 ",MARK_ARTWORK="LOS NEW BADGE TOOL v4 ",MARK_NATIVE="LOS NEW BADGE TOOL v5 ",LIMIT=200,MAX_HTML=5000000;
+const ID="los-new-badge-tool",MARK="LOS NEW BADGE TOOL v1 ",MARK_COLOUR="LOS NEW BADGE TOOL v2 ",MARK_DYNAMIC="LOS NEW BADGE TOOL v3 ",MARK_ARTWORK="LOS NEW BADGE TOOL v4 ",MARK_NATIVE="LOS NEW BADGE TOOL v5 ",MARK_HIDDEN="LOS NEW BADGE TOOL v6 ",LIMIT=200,MAX_HTML=5000000;
 const DEFAULT_COLOUR="#f9d66b";
 const COLOUR_PRESETS=Object.freeze([
  Object.freeze({name:"Gold",value:DEFAULT_COLOUR}),
@@ -145,12 +145,39 @@ function buildBlock(names,style,colour=DEFAULT_COLOUR,dynamicVoting=false,artwor
  return '<style id="'+ID+'">\n/* '+mark+encodeURIComponent(JSON.stringify(config))+' */\n'+css+'\n</style>';
 }
 
+// Only offer suppression for the known layout with one unambiguous stock
+// setting in a leading :root rule. The original declaration is never edited.
+function nativeLabelState(styles,profile,inlineSetting){
+ if(!profile||inlineSetting)return null;
+ const css=styles.map(s=>s.content.replace(/\/\*[\s\S]*?\*\//g,""));
+ if((css.join("\n").match(/--new-badge-display\s*:/g)||[]).length!==1)return null;
+ for(const block of css){
+  const root=/^\s*:root\s*\{([^{}]*)\}/.exec(block);
+  const setting=root&&/(?:^|;)\s*--new-badge-display\s*:\s*(inline-block|none)\s*;/.exec(root[1]);
+  if(setting)return setting[1]==="none"?"disabled":"enabled";
+ }
+ return null;
+}
+
+function buildHiddenBlock(names,style,colour,profile){
+ validateChoices(names,style);
+ colour=normaliseColour(colour);
+ if(typeof profile!=="string"||!Object.hasOwn(NATIVE_BADGE_PROFILES,profile)||!names.length)throw Error("Invalid automatic-label configuration.");
+ // Restrict the override to the recognised template's song rows. Its native
+ // pseudo-element reads this variable; our selected markers set display
+ // explicitly. No root setting, category, padding or other label is changed.
+ const suppression="."+profile+" :is(.jukebox-list,.cell-vote-playlist) {\n  --new-badge-display:none!important;\n}";
+ const css=style==="badge"?nativeBadgeCSS(names,colour,profile):badgeCSS(names,style,colour);
+ const config={style,names,colour,profile};
+ return '<style id="'+ID+'">\n/* '+MARK_HIDDEN+encodeURIComponent(JSON.stringify(config))+' */\n'+suppression+'\n'+css+'\n</style>';
+}
+
 function scanHTML(html){
  // Never parse uploaded HTML into a browser document or load its resources.
  const tokens=/<!--[\s\S]*?-->|<![^>]*>|<\/?[A-Za-z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*?>/g;
  const raw=new Set(["script","style","textarea","title","xmp","iframe","noembed","noframes"]);
  const styles=[],heads=[],headOpen=[],htmlOpen=[],htmlClose=[],wrappers=new Set();
- let last=0,hasPlaylist=false,m;
+ let last=0,hasPlaylist=false,inlineNativeSetting=false,m;
  const checkText=s=>{if(s.includes("<!--"))throw Error("An HTML comment is not closed.");if(/\{PLAYLISTS\}/i.test(s))hasPlaylist=true;};
  while((m=tokens.exec(html))){
   checkText(html.slice(last,m.index));
@@ -158,6 +185,10 @@ function scanHTML(html){
   if(m[0].startsWith("<!"))continue;
   const name=/^<\/?([A-Za-z][\w:-]*)/.exec(m[0])[1].toLowerCase();
   const close=m[0].startsWith("</");
+  if(!close){
+   const inline=/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[0]);
+   if(inline&&/--new-badge-display\s*:/.test(inline[1]??inline[2]??inline[3]))inlineNativeSetting=true;
+  }
   if(!close&&name==="div"){
    const attr=/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[0]);
    if(attr)for(const token of (attr[1]??attr[2]??attr[3]).split(/\s+/))if(Object.hasOwn(NATIVE_BADGE_PROFILES,token))wrappers.add(token);
@@ -175,41 +206,51 @@ function scanHTML(html){
  checkText(html.slice(last));
  if(heads.length>1||headOpen.length>1||heads.length!==headOpen.length||(heads.length&&heads[0]<headOpen[0]))throw Error("The viewer has an incomplete or ambiguous head element.");
  if(htmlOpen.length>1||htmlClose.length>1||htmlClose.length>htmlOpen.length||(htmlClose.length&&htmlClose[0]<htmlOpen[0]))throw Error("The viewer has an incomplete or ambiguous HTML element.");
- return {styles,wrappers,hasPlaylist,insertion:heads[0]??htmlClose[0]??html.length};
+ return {styles,wrappers,hasPlaylist,inlineNativeSetting,insertion:heads[0]??htmlClose[0]??html.length};
 }
 
 function inspectViewer(html){
  if(typeof html!=="string"||!html.trim()||html.length>MAX_HTML)throw Error("Paste or upload a viewer page smaller than 5 MB.");
  const parsed=scanHTML(html);
  if(!parsed.hasPlaylist)throw Error("This does not look like RF viewer code: the {PLAYLISTS} placeholder is missing. Copy the HTML from the RF Viewer Page editor, not the live page source.");
- const owned=parsed.styles.filter(s=>new RegExp("\\bid\\s*=\\s*(?:\""+ID+"\"|'"+ID+"'|"+ID+"(?=\\s|>))","i").test(s.tag)||s.content.includes("/* "+MARK)||s.content.includes("/* "+MARK_COLOUR)||s.content.includes("/* "+MARK_DYNAMIC)||s.content.includes("/* "+MARK_ARTWORK)||s.content.includes("/* "+MARK_NATIVE));
+ const owned=parsed.styles.filter(s=>new RegExp("\\bid\\s*=\\s*(?:\""+ID+"\"|'"+ID+"'|"+ID+"(?=\\s|>))","i").test(s.tag)||s.content.includes("/* "+MARK)||s.content.includes("/* "+MARK_COLOUR)||s.content.includes("/* "+MARK_DYNAMIC)||s.content.includes("/* "+MARK_ARTWORK)||s.content.includes("/* "+MARK_NATIVE)||s.content.includes("/* "+MARK_HIDDEN));
  if(owned.length>1)throw Error("More than one NEW Badge Tool block was found. Restore an unmodified copy before continuing.");
- let original=html,names=[],style="badge",colour=DEFAULT_COLOUR;
+ let original=html,names=[],style="badge",colour=DEFAULT_COLOUR,hiddenProfile=null;
  if(owned.length){
   const s=owned[0];
   try{
-   const meta=/\/\* LOS NEW BADGE TOOL (v1|v2|v3|v4|v5) ([^\s]+) \*\//.exec(s.content);
+   const meta=/\/\* LOS NEW BADGE TOOL (v1|v2|v3|v4|v5|v6) ([^\s]+) \*\//.exec(s.content);
    if(!meta)throw Error();
    const config=JSON.parse(decodeURIComponent(meta[2]));
    validateChoices(config.names,config.style);
    const restoredColour=meta[1]==="v1"?DEFAULT_COLOUR:normaliseColour(config.colour);
-   if(!config.names.length||html.slice(s.start,s.end).replace(/\r\n/g,"\n")!==buildBlock(config.names,config.style,restoredColour,meta[1]==="v3",meta[1]==="v4",meta[1]==="v5"?config.profile:null))throw Error();
+   const expected=meta[1]==="v6"?buildHiddenBlock(config.names,config.style,restoredColour,config.profile):buildBlock(config.names,config.style,restoredColour,meta[1]==="v3",meta[1]==="v4",meta[1]==="v5"?config.profile:null);
+   if(!config.names.length||html.slice(s.start,s.end).replace(/\r\n/g,"\n")!==expected)throw Error();
+   if(meta[1]==="v6")hiddenProfile=config.profile;
    names=config.names;style=config.style;colour=restoredColour;original=html.slice(0,s.start)+html.slice(s.end);
   }catch{throw Error("The existing NEW Badge Tool block has been edited or is not recognised. Use an unmodified tool export or your original viewer code.");}
  }
  const base=scanHTML(original);
+ const nativeBadge=recogniseNativeBadgeLayout(base.styles,base.wrappers);
+ const dynamicVoting=hasDynamicVotingLayout(base.styles);
+ const artworkSash=hasArtworkSashLayout(base.styles);
+ const nativeLabels=dynamicVoting||artworkSash?null:nativeLabelState(base.styles,nativeBadge,base.inlineNativeSetting);
+ const hideNative=hiddenProfile!==null&&hiddenProfile===nativeBadge&&nativeLabels==="enabled";
  const warnings=[];
  if(base.styles.some(s=>/(?:jukebox-list|cell-vote-playlist)[^{}]{0,1000}::after\b/i.test(s.content)))warnings.push("This viewer already styles song-card labels. The NEW treatment uses the same CSS label slot and may override an existing decoration on selected songs. Check both music modes in an RF draft.");
- if(base.styles.some(s=>/--new-badge-display\s*:/i.test(s.content)))warnings.push("This template has its own category-based NEW labels. They remain unchanged on unselected songs; this tool only manages the songs you tick. Check your original template settings if you want to turn those labels off.");
+ if(!nativeLabels&&base.styles.some(s=>/--new-badge-display\s*:/i.test(s.content)))warnings.push("This template has its own category-based NEW labels. They remain unchanged on unselected songs; this tool only manages the songs you tick. Check your original template settings if you want to turn those labels off.");
  if(base.styles.some(s=>/NEW SONG ASSIGNMENTS|MOVING HEADS ASSIGNMENTS/i.test(s.content)))warnings.push("Existing template badges and category filters are not managed by this tool. Use your template customiser to change those settings.");
- return {original,names,style,colour,warnings,insertion:base.insertion,dynamicVoting:hasDynamicVotingLayout(base.styles),artworkSash:hasArtworkSashLayout(base.styles),nativeBadge:recogniseNativeBadgeLayout(base.styles,base.wrappers)};
+ if(hiddenProfile!==null&&!hideNative&&nativeLabels!=="disabled")warnings.push("This viewer's previous automatic-label override cannot be safely reapplied. Exporting will preserve the original template settings.");
+ return {original,names,style,colour,warnings,insertion:base.insertion,dynamicVoting,artworkSash,nativeBadge,nativeLabels,hideNative};
 }
 
-function updateViewer(html,names,style,colour=DEFAULT_COLOUR){
+function updateViewer(html,names,style,colour=DEFAULT_COLOUR,hideNative=false){
  validateChoices(names,style);
  colour=normaliseColour(colour);
- const {original,insertion,dynamicVoting,artworkSash,nativeBadge}=inspectViewer(html);
- const block=buildBlock(names,style,colour,dynamicVoting,!dynamicVoting&&artworkSash&&style==="sash",!dynamicVoting&&style==="badge"?nativeBadge:null);
+ if(typeof hideNative!=="boolean")throw Error("Choose how to manage automatic labels.");
+ const {original,insertion,dynamicVoting,artworkSash,nativeBadge,nativeLabels}=inspectViewer(html);
+ if(names.length&&hideNative&&nativeLabels!=="enabled")throw Error("Automatic labels cannot be safely hidden for this viewer.");
+ const block=names.length&&hideNative?buildHiddenBlock(names,style,colour,nativeBadge):buildBlock(names,style,colour,dynamicVoting,!dynamicVoting&&artworkSash&&style==="sash",!dynamicVoting&&style==="badge"?nativeBadge:null);
  const result=original.slice(0,insertion)+block+original.slice(insertion);
  if(result.length>MAX_HTML)throw Error("The updated viewer is larger than 5 MB.");
  return result;

@@ -3,11 +3,11 @@ import {requestableEntriesOf,entryMatches,entryCounts,describeEntries,describeSe
 import {journeyAccess,canNavigate} from './journey.js';
 import {categoryChoicesOf,addCategorySelection} from './category-selection.js';
 import {mountBadgeUsage} from './usage.js';
-import {inspectViewer,updateViewer,LIMIT,MAX_HTML,DEFAULT_COLOUR,COLOUR_PRESETS,normaliseColour,badgeTextColour} from '../src/new-badge-tool.js?v=2';
+import {inspectViewer,updateViewer,LIMIT,MAX_HTML,DEFAULT_COLOUR,COLOUR_PRESETS,normaliseColour,badgeTextColour} from '../src/new-badge-tool.js?v=3';
 const $=id=>document.getElementById(id);
 let source='',viewer=null,catalogue=null,entries=[],selected=new Set(),style='badge',colour=DEFAULT_COLOUR,output='',viewerFilename='viewer.html',viewerRead=0,csvRead=0;
 let activeStep=1,furthestStep=1,viewerLoading=false,csvLoading=false,outputError='';
-let outputRevision=0;
+let outputRevision=0,hideNative=false;
 const usage=mountBadgeUsage();
 let categoryRows=[];
 const visibleCheckboxes=new Map();
@@ -41,11 +41,15 @@ function goToStep(target){
 function refreshOutput(){
  const previousOutput=output;
  output='';outputError='';
- try{$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';status('action-status','');
+ try{$('download').disabled=true;$('copy').disabled=true;$('manual').hidden=true;$('result-code').value='';$('native-label-summary').hidden=true;status('action-status','');
  if(!viewer||!catalogue){status('output-status','Add valid viewer code and a song CSV to continue.');return;}
  if(!selected.size&&!viewer.names.length){status('output-status','Select at least one new song.');return;}
- try{output=updateViewer(source,[...selected],style,colour);if(output!==previousOutput)outputRevision++;$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
- status('output-status',selected.size?describeSelection(entries,selected)+' marked NEW · '+(style==='badge'?'Badge':'Sash')+'. Ready to export.':'All badges previously added by this tool will be removed.');
+ try{output=updateViewer(source,[...selected],style,colour,hideNative);if(output!==previousOutput)outputRevision++;$('download').disabled=false;$('copy').disabled=false;$('result-code').value=output;$('manual').hidden=false;
+ status('output-status',selected.size?describeSelection(entries,selected)+' marked NEW using '+(style==='badge'?'Badge':'Sash')+'. Ready to export.':'All badges previously added by this tool will be removed.');
+ if(viewer.nativeLabels){
+  $('native-label-summary').hidden=false;
+  $('native-label-summary').textContent='Template automatic labels: '+(!selected.size?'original behaviour restored.':viewer.nativeLabels==='disabled'?'already disabled.':hideNative?'hidden.':'preserved.');
+ }
  }catch(err){outputError=err.message;status('output-status',err.message,true);}
  }finally{refreshJourney();}
 }
@@ -162,14 +166,24 @@ function mountColours(){
  syncColour();
 }
 function syncStyle(){for(const control of document.querySelectorAll('input[name="style"]'))control.checked=control.value===style;syncColour();}
+function syncNativeLabels(){
+ const available=viewer?.nativeLabels==='enabled';
+ $('native-label-choice').hidden=!available;
+ $('native-label-disabled').hidden=viewer?.nativeLabels!=='disabled';
+ $('native-label-keep').disabled=!available;$('native-label-hide').disabled=!available;
+ $('native-label-keep').checked=!hideNative;$('native-label-hide').checked=hideNative;
+}
 function loadViewer(text,filename='viewer.html'){
- source=text;viewer=null;viewerFilename=filename;clearCategoryStatus();$('viewer-warnings').hidden=true;$('viewer-warnings').replaceChildren();
+ source=text;viewer=null;hideNative=false;viewerFilename=filename;clearCategoryStatus();$('viewer-warnings').hidden=true;$('viewer-warnings').replaceChildren();
  try{
-  viewer=inspectViewer(text);selected=new Set(viewer.names);style=viewer.style;colour=viewer.colour;syncStyle();
+  viewer=inspectViewer(text);selected=new Set(viewer.names);style=viewer.style;colour=viewer.colour;hideNative=viewer.hideNative;syncStyle();
   status('viewer-status',viewer.names.length?'Viewer loaded · '+viewer.names.length+' previous NEW selections restored.':'Viewer code loaded.');
   if(viewer.warnings.length){$('viewer-warnings').hidden=false;for(const warning of viewer.warnings)$('viewer-warnings').append(element('p','',warning));}
  }catch(err){status('viewer-status',text.trim()?err.message:'No viewer code added yet.',!!text.trim());}
- renderSongs();
+ syncNativeLabels();renderSongs();
+}
+for(const [id,hidden] of [['native-label-keep',false],['native-label-hide',true]]){
+ $(id).addEventListener('change',()=>{if(viewer?.nativeLabels==='enabled'&&$(id).checked){hideNative=hidden;syncNativeLabels();refreshOutput();}});
 }
 $('viewer-code').addEventListener('input',()=>{++viewerRead;viewerLoading=false;loadViewer($('viewer-code').value);});
 $('viewer-file').addEventListener('change',async()=>{
@@ -204,4 +218,5 @@ $('step-back').addEventListener('click',()=>goToStep(activeStep-1));
 $('step-next').addEventListener('click',()=>goToStep(activeStep+1));
 for(const button of document.querySelectorAll('[data-go-step]'))button.addEventListener('click',()=>{const target=Number(button.dataset.goStep);if(target<=furthestStep)goToStep(target);});
 mountColours();
+syncNativeLabels();
 refreshOutput();

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef"><meta name="description" content="Add NEW labels to selected songs on your Remote Falcon viewer. Free, private, no coding required.">
 <title>NEW Song Badge Tool | Lights on Sunset</title>
-<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=8">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><script src="./theme.js?v=2"></script><link rel="stylesheet" href="./styles.css?v=9">
 <link rel="canonical" href="https://lightsonsunset.github.io/remote-falcon-template/badge/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lights on Sunset">
@@ -46,6 +46,14 @@
 <p class="hint">You can also upload a previously saved HTML file.</p>
 <div class="actions viewer-actions"><label class="file-button" for="viewer-file">Choose HTML file</label><input id="viewer-file" class="file-input" type="file" accept=".html,.htm,.txt,text/html,text/plain"><button id="clear-viewer" type="button" class="quiet">Clear</button></div>
 <p id="viewer-status" role="status" class="status">No viewer code added yet.</p><div id="viewer-warnings" class="notice" hidden></div>
+<fieldset id="native-label-choice" class="native-label-choice" aria-describedby="native-label-intro native-label-note" hidden>
+  <legend>Automatic song labels detected</legend>
+  <p id="native-label-intro">Your viewer template automatically highlights songs in its first category. You can keep these labels or let the Badge Tool manage which songs are highlighted.</p>
+  <label class="native-label-option"><input id="native-label-keep" type="radio" name="native-labels" value="keep" checked><span><strong>Keep existing automatic labels</strong><small>Add your selected badges or sashes alongside your template's existing labels.</small></span></label>
+  <label class="native-label-option"><input id="native-label-hide" type="radio" name="native-labels" value="hide"><span><strong>Only highlight songs I select</strong><small>Hide your template's automatic labels and highlight only the songs and groups you choose.</small></span></label>
+  <p id="native-label-note" class="hint">Your original template settings and song categories are preserved.</p>
+</fieldset>
+<p id="native-label-disabled" class="hint" hidden>Automatic song labels are already disabled in this template. They will stay disabled.</p>
 </section>
 <section class="panel songs-panel" data-step="2" aria-labelledby="songs-title" hidden>
 <h2 id="songs-title" tabindex="-1">Choose your new songs</h2><p>Open <a href="https://remotefalcon.com/control-panel/sequences/list" target="_blank" rel="noopener noreferrer">Sequences in Remote Falcon</a> and select <strong>Export</strong> to download your song CSV. Choose that file below.</p>
@@ -86,12 +94,12 @@
 </div>
 <section class="panel output" data-step="4" aria-labelledby="export-title" hidden>
 <div class="output-summary"><h2 id="export-title" tabindex="-1">Your updated HTML is ready</h2>
-<p id="output-status" role="status" aria-live="polite">Add your viewer code and song CSV to get started.</p></div>
+<p id="output-status" role="status" aria-live="polite">Add your viewer code and song CSV to get started.</p><p id="native-label-summary" class="hint" hidden></p></div>
 <div class="notice test-warning"><strong>Important: test on a new viewer page first.</strong><p>Viewer designs vary. In Remote Falcon, create a separate draft under Viewer Page → New Page. Paste the updated HTML there, save, run RF's validator and preview, and test song requests, voting and artwork. Keep your current live page until you're happy with the result.</p></div>
 <div class="output-tools"><div class="export-actions"><button type="button" class="primary" id="download" disabled>Download updated HTML</button><button type="button" id="copy" disabled>Copy updated HTML</button></div>
 <p id="action-status" class="status" role="status"></p></div>
 <div class="output-more"><details id="manual" hidden><summary>View or manually copy generated HTML</summary><label class="sr-only" for="result-code">Generated HTML</label><textarea id="result-code" spellcheck="false" readonly rows="7"></textarea></details>
-<details><summary>Change or remove badges later</summary><p>Import this tool's previously generated HTML and your latest CSV. Your earlier selections, style and colour are restored. Untick songs or groups, or clear all selections to remove this tool's badges. Existing badges from another tool or template are not removed; categories are not changed.</p></details></div>
+<details><summary>Change or remove badges later</summary><p>Import this tool's previously generated HTML and your latest CSV. Your earlier selections, style, colour and automatic-label choice are restored when supported. Untick songs or groups to remove individual badges. Clear all selections and export to remove everything this tool added, restoring your original template settings, including automatic labels. Song categories are not changed.</p></details></div>
 </section>
 <div class="journey-actions" id="journey-actions" hidden>
   <button type="button" id="step-back" class="quiet" hidden>← Back</button>
@@ -116,5 +124,5 @@
  </div>
 </details>
 A free community tool by <strong>Lights on Sunset</strong> · Independent of Remote Falcon · <a href="../LICENSE">GPL-3.0</a> · <a href="https://github.com/lightsonsunset/remote-falcon-template/issues/new?template=badge-tool.yml" target="_blank" rel="noopener noreferrer">Feedback, issues &amp; ideas</a></footer>
-<script type="module" src="./app.js?v=6"></script>
+<script type="module" src="./app.js?v=7"></script>
 </body></html>
