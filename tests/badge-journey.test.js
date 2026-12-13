@@ -106,7 +106,7 @@ test('grouped step exposes one checkbox per group and descriptive member titles,
  assert(w.$('song-list').children[1].children[0].children[0].checked);
  w.$('search').value='';await w.$('search').fire('input');await w.select(3);
  await w.next();await w.next();assert.deepEqual(w.step(),[4]);
- assert.equal(w.$('output-status').textContent,'1 song and 1 group marked NEW · Badge. Ready to export.');
+ assert.equal(w.$('output-status').textContent,'1 song and 1 group marked NEW using Badge. Ready to export.');
  const generated=w.$('result-code').value;
  assert.deepEqual(inspectViewer(generated).names,['Group, One','Example C']);
  assert.equal(inspectViewer(generated).original,raw);
@@ -235,4 +235,70 @@ test('colour presets and native custom picker update both samples, persist throu
  await restored.nav[0].fire('click');await restored.$('clear-viewer').fire('click');
  assert.equal(restored.$('custom-colour').value,DEFAULT_COLOUR);
  assert.equal(restored.$('colour-presets').children[0].attrs['aria-pressed'],'true');
+});
+
+const nativeFixture=JSON.parse(await readFile(new URL('./fixtures/native-badge-layouts.json',import.meta.url),'utf8'))[0];
+const nativeViewer=(state='inline-block')=>'<style>:root{--new-badge-display:'+state+';--new-badge-text:"HOT";--ink:#161616}\n'+nativeFixture.css+'</style><div class="'+nativeFixture.profile+'">{PLAYLISTS}</div>';
+
+test('conditional native management restores choice and preserves the original on removal',async()=>{
+ const w=mount(),source=nativeViewer();
+ assert(w.$('native-label-choice').hidden);
+ await w.paste(source);
+ assert(!w.$('native-label-choice').hidden);
+ assert(w.$('native-label-keep').checked);
+ assert(!w.$('native-label-hide').checked);
+ await w.next();await w.importCsv();
+ assert(w.$('step-next').disabled);
+ await w.back();w.$('native-label-hide').checked=true;await w.$('native-label-hide').fire('change');
+ assert(w.$('native-label-hide').checked);
+ await w.next();assert(w.$('step-next').disabled); // no suppression-only export
+ await w.select(0);await w.next();await w.next();
+ assert.equal(w.$('output-status').textContent,'1 song marked NEW using Badge. Ready to export.');
+ assert.equal(w.$('native-label-summary').textContent,'Template automatic labels: hidden.');
+ assert(!w.$('native-label-summary').hidden);
+ const hidden=w.$('result-code').value;
+ assert.equal(inspectViewer(hidden).hideNative,true);
+ assert.equal(inspectViewer(hidden).original,source);
+ await w.back();w.radios[0].checked=false;w.radios[1].checked=true;await w.radios[1].fire('change');await w.next();
+ assert.equal(w.$('output-status').textContent,'1 song marked NEW using Sash. Ready to export.');
+ const sash=w.$('result-code').value;
+ assert.equal(inspectViewer(sash).hideNative,true);
+ assert.equal(inspectViewer(sash).style,'sash');
+ const restored=mount();await restored.paste(sash);
+ assert(restored.$('native-label-hide').checked);
+ assert(!restored.$('native-label-keep').checked);
+ await restored.next();await restored.importCsv();await restored.next();await restored.next();
+ assert.equal(restored.$('result-code').value,sash);
+ await restored.nav[0].fire('click');
+ restored.$('native-label-keep').checked=true;await restored.$('native-label-keep').fire('change');
+ await restored.nav[3].fire('click');
+ assert.equal(restored.$('native-label-summary').textContent,'Template automatic labels: preserved.');
+ assert.equal(restored.$('result-code').value,updateViewer(source,['Example A'],'sash'));
+ await restored.nav[0].fire('click');
+ restored.$('native-label-hide').checked=true;await restored.$('native-label-hide').fire('change');
+ await restored.nav[1].fire('click');await restored.$('clear-selection').fire('click');
+ await restored.next();await restored.next();
+ assert.equal(restored.$('native-label-summary').textContent,'Template automatic labels: original behaviour restored.');
+ assert.equal(restored.$('result-code').value,source);
+ await restored.$('copy').fire('click');
+ assert(!restored.usageEvents.some(e=>e[0]==='sash'||e[0]==='badge'));
+});
+
+test('disabled, ambiguous, unsupported and new viewer input reset native management safely',async()=>{
+ const w=mount(),source=nativeViewer();
+ await w.paste(source);
+ w.$('native-label-hide').checked=true;await w.$('native-label-hide').fire('change');
+ await w.paste(nativeViewer('none'));
+ assert(w.$('native-label-choice').hidden);assert(!w.$('native-label-disabled').hidden);
+ assert(!w.$('native-label-hide').checked);
+ await w.next();await w.importCsv();await w.select(0);await w.next();await w.next();
+ assert.equal(w.$('native-label-summary').textContent,'Template automatic labels: already disabled.');
+ assert.equal(inspectViewer(w.$('result-code').value).hideNative,false);
+ await w.nav[0].fire('click');await w.paste(source.replace('flex-wrap:wrap','flex-wrap:nowrap'));
+ assert(w.$('native-label-choice').hidden);assert(w.$('native-label-disabled').hidden);
+ assert(w.$('viewer-warnings').children.some(e=>e.textContent.includes('category-based NEW')));
+ await w.paste(source);assert(!w.$('native-label-choice').hidden);assert(w.$('native-label-keep').checked);
+ await w.paste(raw);assert(w.$('native-label-choice').hidden);assert(w.$('native-label-disabled').hidden);
+ await w.paste('invalid');assert(w.$('native-label-choice').hidden);
+ await w.$('clear-viewer').fire('click');assert(w.$('native-label-choice').hidden);
 });
